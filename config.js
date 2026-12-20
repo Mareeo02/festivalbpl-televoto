@@ -1,11 +1,10 @@
 // =============================================================
-//  Configurazione: inserisci qui i dati del tuo progetto Supabase
-//  (Supabase -> Project Settings -> API)
-//  La chiave "anon" / "publishable" e' pubblica: si puo' mettere qui.
-//  NON mettere MAI qui la chiave "service_role" / "secret".
+//  Configurazione del progetto Supabase del FestivalBPL.
+//  La chiave "publishable" e' pubblica: puo' stare qui.
+//  NON mettere MAI qui la chiave "secret": da' accesso totale al database.
 // =============================================================
 window.FESTIVAL_CONFIG = {
-  SUPABASE_URL: "https://IL-TUO-PROGETTO.supabase.co",
-  SUPABASE_ANON_KEY: "LA-TUA-CHIAVE-ANON",
+  SUPABASE_URL: "https://rryqqkqbuxywwuxnaafr.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_LeUBuKdCrZ4A4BwjRAezEQ_rmFVUtMN",
   NOME_EVENTO: "FestivalBPL",
 };
