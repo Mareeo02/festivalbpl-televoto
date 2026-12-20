@@ -1,0 +1,118 @@
+// Funzioni condivise da tutte le pagine
+(function () {
+  const cfg = window.FESTIVAL_CONFIG || {};
+  const configurato =
+    !!cfg.SUPABASE_URL &&
+    !!cfg.SUPABASE_ANON_KEY &&
+    !cfg.SUPABASE_URL.includes("IL-TUO-PROGETTO") &&
+    !cfg.SUPABASE_ANON_KEY.includes("LA-TUA");
+
+  const sb = configurato
+    ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+    : null;
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function iniziali(nome) {
+    return String(nome || "?")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0] || "")
+      .join("")
+      .toUpperCase();
+  }
+
+  function urlSicuro(u) {
+    return /^https?:\/\//i.test(String(u || "")) ? u : "";
+  }
+
+  function fotoHtml(c, classe) {
+    const url = urlSicuro(c.foto_url);
+    return url
+      ? `<img class="${classe}" src="${esc(url)}" alt="" loading="lazy">`
+      : `<div class="${classe} segnaposto">${esc(iniziali(c.nome))}</div>`;
+  }
+
+  function nomeUtente(user) {
+    const m = (user && user.user_metadata) || {};
+    return (m.custom_claims && m.custom_claims.global_name) || m.full_name || m.name || "Utente";
+  }
+
+  function avatar(user) {
+    return urlSicuro(user && user.user_metadata && user.user_metadata.avatar_url);
+  }
+
+  async function utente() {
+    const { data } = await sb.auth.getSession();
+    return (data.session && data.session.user) || null;
+  }
+
+  async function login() {
+    const redirectTo = location.origin + location.pathname + location.search;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: "discord",
+      options: { redirectTo },
+    });
+    if (error) toast("Errore di accesso: " + error.message);
+  }
+
+  async function logout() {
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  function chipUtente(el, user) {
+    if (!el) return;
+    if (!user) { el.innerHTML = ""; return; }
+    const img = avatar(user);
+    el.innerHTML = `
+      ${img ? `<img class="avatar" src="${esc(img)}" alt="">` : ""}
+      <span class="nome-utente">${esc(nomeUtente(user))}</span>
+      <button class="btn piccolo ghost" type="button" data-esci>Esci</button>`;
+    el.querySelector("[data-esci]").onclick = logout;
+  }
+
+  function bottoneLogin(testo) {
+    return `<button class="btn discord" type="button" data-login>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+      ${esc(testo || "Accedi con Discord")}
+    </button>`;
+  }
+
+  function collegaLogin(root) {
+    (root || document).querySelectorAll("[data-login]").forEach((b) => (b.onclick = login));
+  }
+
+  function avvisoConfig(el) {
+    el.innerHTML = `
+      <div class="card centro">
+        <h2>Configurazione mancante</h2>
+        <p>Apri <code>config.js</code> e inserisci l'URL e la chiave anon del tuo progetto Supabase.
+        Trovi tutti i passaggi nel file <code>README.md</code>.</p>
+      </div>`;
+  }
+
+  let toastTimer;
+  function toast(msg, tipo) {
+    let t = document.getElementById("toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "toast";
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.className = "mostra " + (tipo || "errore");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.className = ""), 3500);
+  }
+
+  window.FB = {
+    cfg, configurato, sb, esc, fotoHtml, nomeUtente, avatar, utente,
+    login, logout, chipUtente, bottoneLogin, collegaLogin, avvisoConfig, toast,
+  };
+})();
