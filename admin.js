@@ -441,8 +441,10 @@
             <input type="number" name="punti" step="1" value="10" required style="width:90px">
             <button class="btn oro" type="submit">Aggiungi</button>
           </form>
-          <ul class="regole">${regole.map((g) => `<li>
-            <span class="${g.punti < 0 ? "rosso-testo" : "oro"}">${segno(g.punti)}</span> ${esc(g.descrizione)}
+          <p class="nota">Per modificare una regola cambia testo o punti: si salva da sola.</p>
+          <ul class="regole">${regole.map((g) => `<li class="regola-edit" data-regola="${g.id}">
+            <input type="number" step="1" min="-100" max="100" name="punti" value="${g.punti}" aria-label="Punti" class="${g.punti < 0 ? "rosso-testo" : "oro"}">
+            <input type="text" maxlength="120" name="descrizione" value="${esc(g.descrizione)}" aria-label="Descrizione">
             <button class="btn piccolo ghost pericolo" type="button" data-via-regola="${g.id}">✕</button></li>`).join("")}</ul>
         </div>
         <div class="card">
@@ -489,6 +491,24 @@
       if (error) return FB.toast("Errore: " + error.message);
       renderFanta(el);
     };
+    el.querySelectorAll("[data-regola]").forEach((li) => (li.onchange = async () => {
+      const id = Number(li.dataset.regola);
+      const punti = Number(li.querySelector('[name="punti"]').value);
+      const descrizione = li.querySelector('[name="descrizione"]').value.trim();
+      if (!descrizione) return FB.toast("La descrizione non può essere vuota.");
+      if (!Number.isInteger(punti) || !punti || Math.abs(punti) > 100) return FB.toast("I punti vanno da -100 a 100, zero escluso.");
+      const { error } = await sb.from("fanta_regole").update({ descrizione, punti }).eq("id", id);
+      if (error) return FB.toast("Errore: " + error.message);
+      const usati = await sb.from("fanta_eventi").select("id").eq("regola_id", id);
+      if (usati.error) return FB.toast("Regola salvata, ma non riesco a leggere quelli già assegnati: " + usati.error.message);
+      const n = usati.data.length;
+      if (n && confirm(`Regola salvata. È già stata assegnata ${n} volt${n === 1 ? "a" : "e"}: aggiornare anche quei punti in classifica?\n\nAnnulla = valgono come prima.`)) {
+        const agg = await sb.from("fanta_eventi").update({ descrizione, punti }).eq("regola_id", id);
+        if (agg.error) return FB.toast("Errore: " + agg.error.message);
+      }
+      FB.toast("Regola salvata", "ok");
+      renderFanta(el);
+    }));
     el.querySelectorAll("[data-via-regola]").forEach((b) => (b.onclick = async () => {
       if (!confirm("Eliminare la regola? I bonus già assegnati restano.")) return;
       const { error } = await sb.from("fanta_regole").delete().eq("id", Number(b.dataset.viaRegola));

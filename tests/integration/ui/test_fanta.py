@@ -195,3 +195,40 @@ def test_admin_regola_a_zero_punti_rifiutata(apri):
     pg.click("#f-regola button")
     pg.wait_for_selector("#toast.mostra")
     assert scritture(pg, "fanta_regole") == []
+
+
+def modifica_regola(pg, campo, valore):
+    sel = f"[data-regola='1'] [name={campo}]"
+    pg.fill(sel, valore)
+    pg.press(sel, "Tab")
+    pg.wait_for_selector("#toast.mostra")
+
+
+def test_admin_modifica_una_regola(apri):
+    pg = apri_admin(apri)
+    modifica_regola(pg, "punti", "25")
+    s = scritture(pg, "fanta_regole")
+    assert len(s) == 1
+    assert s[0]["valori"] == {"descrizione": "Nomina Lossy", "punti": 25} and s[0]["filtri"] == {"id": 1}
+    assert scritture(pg, "fanta_eventi") == []
+
+
+def test_admin_modifica_non_valida_rifiutata(apri):
+    for campo, valore in (("punti", "0"), ("punti", "101"), ("punti", "2.5"), ("descrizione", "  ")):
+        pg = apri_admin(apri)
+        modifica_regola(pg, campo, valore)
+        assert scritture(pg, "fanta_regole") == [], (campo, valore)
+
+
+def test_admin_sceglie_se_aggiornare_i_bonus_gia_assegnati(apri):
+    ev = [{"id": 1, "cantante_id": 1, "regola_id": 1, "descrizione": "Nomina Lossy", "punti": 10, "created_at": "x"}]
+    for accetta in (True, False):
+        pg = apri_admin(apri, db(extra={"fanta_eventi": ev}))
+        pg.on("dialog", lambda x: x.accept() if accetta else x.dismiss())
+        modifica_regola(pg, "punti", "25")
+        s = scritture(pg, "fanta_eventi")
+        assert len(scritture(pg, "fanta_regole")) == 1
+        if accetta:
+            assert s[0]["valori"] == {"descrizione": "Nomina Lossy", "punti": 25} and s[0]["filtri"] == {"regola_id": 1}
+        else:
+            assert s == []

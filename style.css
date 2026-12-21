@@ -491,3 +491,6 @@ input:focus, select:focus { outline: 2px solid var(--oro); outline-offset: 1px; 
 .riga-cantante.evento { border-top: 1px solid rgba(245,196,81,0.1); border-radius: 0; padding: 0.5rem 0; margin: 0; }
 .regole .btn { margin-left: auto; }
 .regole li { display: flex; align-items: center; gap: 0.5rem; }
+
+.regola-edit input[name="punti"] { width: 76px; font-weight: 900; }
+.regola-edit input[name="descrizione"] { flex: 1; min-width: 0; }

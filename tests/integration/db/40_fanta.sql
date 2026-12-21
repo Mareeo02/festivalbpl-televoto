@@ -80,6 +80,18 @@ reset role; select t.come('anon');
 select t.ok((select string_agg(nome||'='||punti, ' ' order by punti desc) from public.fanta_classifica()) = 'Bari Boys=100 I Cucchiai=60 Outsider=40',
   'fanta classifica: punti con capitano doppio, visibile a tutti', (select string_agg(nome||'='||punti, ' ' order by punti desc) from public.fanta_classifica()));
 
+-- ---------- Modifica di una regola gia' assegnata ----------
+reset role; select t.come('authenticated', :U1);
+update public.fanta_regole set punti = 77 where descrizione = 'Vince la serata';
+update public.fanta_eventi set punti = 77 where descrizione = 'Vince la serata';
+reset role;
+select t.ok((select punti from public.fanta_regole where descrizione = 'Vince la serata') = 50
+        and (select punti from public.fanta_eventi where descrizione = 'Vince la serata') = 50, 'fanta: un utente non modifica regole né bonus assegnati');
+select t.come('authenticated', :A);
+update public.fanta_eventi set punti = 60 where descrizione = 'Vince la serata';
+select t.ok((select punti from public.fanta_classifica() where nome = 'Bari Boys') = 120, 'fanta admin: correggere un bonus assegnato aggiorna la classifica');
+update public.fanta_eventi set punti = 50 where descrizione = 'Vince la serata';
+
 -- ---------- Leghe ----------
 reset role; select t.come('authenticated', :U1);
 create temp table cod (c text, id bigint); grant all on cod to authenticated, anon;
