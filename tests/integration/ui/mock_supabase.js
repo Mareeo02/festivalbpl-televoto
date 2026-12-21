@@ -12,6 +12,18 @@
   function query(tabella) {
     let righe = copia(M.db[tabella] || []);
     let scrittura = null;
+    const ordini = [];
+    const ordina = () => {
+      if (!ordini.length) return;
+      righe.sort((a, b) => {
+        for (const [col, asc] of ordini) {
+          const x = a[col], y = b[col];
+          if (x === y) continue;
+          return (x > y ? 1 : -1) * (asc ? 1 : -1);
+        }
+        return 0;
+      });
+    };
     const b = {
       select(colonne) {
         if (tabella === "serata_cantanti" && /cantanti\(/.test(colonne || "")) {
@@ -20,13 +32,13 @@
         return b;
       },
       eq(col, val) { if (!scrittura || scrittura.tipo !== "insert") righe = righe.filter((r) => r[col] === undefined || r[col] === val); (scrittura && (scrittura.filtri[col] = val)); return b; },
-      order() { return b; },
-      limit(n) { righe = righe.slice(0, n); return b; },
+      order(col, opz) { ordini.push([col, !opz || opz.ascending !== false]); return b; },
+      limit(n) { ordina(); ordini.length = 0; righe = righe.slice(0, n); return b; },
       insert(valori) { scrittura = { tipo: "insert", valori, filtri: {} }; return b; },
       update(valori) { scrittura = { tipo: "update", valori, filtri: {} }; return b; },
       delete() { scrittura = { tipo: "delete", filtri: {} }; return b; },
       upsert(valori, opzioni) { scrittura = { tipo: "upsert", valori, opzioni, filtri: {} }; return b; },
-      maybeSingle() { return Promise.resolve({ data: righe[0] || null, error: null }); },
+      maybeSingle() { ordina(); return Promise.resolve({ data: righe[0] || null, error: null }); },
       single() { return Promise.resolve({ data: righe[0] || null, error: righe[0] ? null : { message: "no rows" } }); },
       then(ok, ko) {
         if (scrittura) {
@@ -39,6 +51,7 @@
           }
           return Promise.resolve({ data: null, error: null }).then(ok, ko);
         }
+        ordina();
         return Promise.resolve({ data: righe, error: null }).then(ok, ko);
       },
     };
@@ -60,7 +73,7 @@
           if (nome === "is_admin") return { data: !!M.admin, error: null };
           CALLS.push({ rpc: nome, args });
           if (M.rpcErrori[nome]) return { data: null, error: M.rpcErrori[nome] };
-          if (nome === "classifica") return { data: copia(M.classifica), error: null };
+          if (nome === "classifica") return { data: copia(M.classificaPerSerata ? (M.classificaPerSerata[args.p_serata] || []) : M.classifica), error: null };
           return { data: null, error: null };
         },
       };

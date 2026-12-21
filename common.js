@@ -169,14 +169,17 @@
 
     async function aggiorna() {
       try {
+        // Serata aperta se c'e', altrimenti l'ultima che ha gia' una classifica
         const s = await sb.from("serate").select("id, numero, nome")
           .order("televoto_aperto", { ascending: false })
           .order("giuria_aperta", { ascending: false })
-          .order("numero", { ascending: false }).limit(1);
-        const serata = s.data && s.data[0];
+          .order("numero", { ascending: false });
+        let serata = null, data = null;
+        for (const x of s.data || []) {
+          const r = await sb.rpc("classifica", { p_serata: x.id });
+          if (!r.error && r.data && r.data.length) { serata = x; data = r.data; break; }
+        }
         if (!serata) { box.hidden = true; return; }
-        const { data, error } = await sb.rpc("classifica", { p_serata: serata.id });
-        if (error || !data || !data.length) { box.hidden = true; return; }
         box.hidden = false;
         box.classList.toggle("chiusa", chiusa);
         box.innerHTML = `

@@ -370,3 +370,19 @@ def test_mini_classifica_non_compare_nella_pagina_live(apri):
     pg = apri("live.html?serata=1", {"db": db(), "classifica": CLASSIFICA})
     pg.wait_for_selector(".riga-live")
     assert pg.locator(".mini-classifica").count() == 0
+
+
+def test_mini_classifica_salta_le_serate_senza_cantanti(apri):
+    # Tutto chiuso: la Duetti (numero piu' alto) non ha classifica, si ripiega sulla Serata 1
+    pg = apri("index.html", {"db": db(), "classificaPerSerata": {"1": CLASSIFICA, "2": []}})
+    pg.wait_for_selector(".mini-classifica:not([hidden])")
+    assert "Serata 1" in pg.inner_text(".mini-testa")
+    assert [c["args"]["p_serata"] for c in rpc(pg, "classifica")][:2] == [2, 1]
+
+
+def test_mini_classifica_preferisce_la_serata_aperta(apri):
+    d = db()
+    d["serate"][1]["televoto_aperto"] = True
+    pg = apri("index.html", {"db": d, "classificaPerSerata": {"1": CLASSIFICA, "2": CLASSIFICA[:1]}})
+    pg.wait_for_selector(".mini-classifica:not([hidden])")
+    assert "Serata 2" in pg.inner_text(".mini-testa")
