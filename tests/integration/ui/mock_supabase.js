@@ -73,6 +73,7 @@
           if (nome === "is_admin") return { data: !!M.admin, error: null };
           CALLS.push({ rpc: nome, args });
           if (M.rpcErrori[nome]) return { data: null, error: M.rpcErrori[nome] };
+          if (M.rpcRisposte && nome in M.rpcRisposte) return { data: copia(M.rpcRisposte[nome]), error: null };
           if (nome === "classifica") return { data: copia(M.classificaPerSerata ? (M.classificaPerSerata[args.p_serata] || []) : M.classifica), error: null };
           return { data: null, error: null };
         },

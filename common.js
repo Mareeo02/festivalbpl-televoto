@@ -136,6 +136,7 @@
     { id: "partecipante", nome: "Partecipante", url: "index.html?vista=partecipante" },
     { id: "giudice", nome: "Giudice", url: "giudici.html?vista=giudice" },
     { id: "live", nome: "Classifica live", url: "live.html" },
+    { id: "fanta", nome: "Fanta", url: "fanta.html" },
     { id: "admin", nome: "Admin", url: "admin.html" },
   ];
 

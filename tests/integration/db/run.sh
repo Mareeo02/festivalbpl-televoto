@@ -13,6 +13,7 @@ $PSQL -d "$DB" -f ../../../schema.sql -f ../../../schema.sql >/dev/null 2>&1 \
   || { echo "ERRORE: schema.sql non si carica due volte di fila"; $PSQL -d "$DB" -f ../../../schema.sql; exit 1; }
 $PSQL -d "$DB" -f 10_grants.sql -f 20_helpers.sql >/dev/null
 $PSQL -d "$DB" -f 30_test.sql >/dev/null
+$PSQL -d "$DB" -f 40_fanta.sql >/dev/null
 $PSQL -d "$DB" -At -F ' ' -c "select case when ok then 'ok    ' else 'FALLITO' end, nome, coalesce('  -> '||dettaglio,'') from t.risultati order by n"
 FALLITI=$($PSQL -d "$DB" -At -c "select count(*) from t.risultati where not ok")
 TOTALE=$($PSQL -d "$DB" -At -c "select count(*) from t.risultati")

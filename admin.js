@@ -90,6 +90,7 @@
         <button type="button" data-scheda="giudici" class="${scheda === "giudici" ? "attiva" : ""}">Giudici</button>
         <button type="button" data-scheda="bonus" class="${scheda === "bonus" ? "attiva" : ""}">Bonus</button>
         <button type="button" data-scheda="risultati" class="${scheda === "risultati" ? "attiva" : ""}">Classifica live</button>
+        <button type="button" data-scheda="fanta" class="${scheda === "fanta" ? "attiva" : ""}">Fanta</button>
       </nav>
       <div id="corpo"></div>`;
     app.querySelectorAll("[data-scheda]").forEach((b) => {
@@ -100,6 +101,7 @@
     else if (scheda === "cantanti") renderCantanti(corpo);
     else if (scheda === "giudici") renderGiudici(corpo);
     else if (scheda === "bonus") renderBonus(corpo);
+    else if (scheda === "fanta") renderFanta(corpo);
     else renderRisultati(corpo);
   }
 
@@ -376,6 +378,130 @@
     el.querySelectorAll("[data-via]").forEach((b) => (b.onclick = () => {
       if (confirm("Eliminare questo bonus?"))
         esegui(sb.from("bonus").delete().eq("id", Number(b.dataset.via)), "Bonus eliminato");
+    }));
+  }
+
+
+  // ---------- FantaFestivalBPL ----------
+  async function renderFanta(el) {
+    el.innerHTML = `<p class="vuoto">Caricamento...</p>`;
+    const [i, r, e, q] = await Promise.all([
+      sb.from("fanta_impostazioni").select("*").eq("id", 1).maybeSingle(),
+      sb.from("fanta_regole").select("*").order("punti", { ascending: false }),
+      sb.from("fanta_eventi").select("*").order("created_at", { ascending: false }).limit(50),
+      sb.from("fanta_squadre").select("id"),
+    ]);
+    const err = i.error || r.error || e.error || q.error;
+    if (err) { el.innerHTML = `<p class="vuoto">${esc(err.message)}</p>`; return; }
+    const imp = i.data || { budget: 100, dimensione: 5, squadre_aperte: true };
+    const regole = r.data, eventi = e.data, nSquadre = q.data.length;
+    const nomeDi = (id) => (cantanti.find((c) => c.id === id) || {}).nome || "?";
+    const segno = (n) => (n > 0 ? "+" : "") + n;
+    const inGara = abbinamenti.filter((a) => a.serata_id === serataRisultati).map((a) => a.cantante_id);
+    const elenco = inGara.length ? cantanti.filter((c) => inGara.includes(c.id)) : cantanti;
+    const linkFanta = location.href.replace(/admin\.html.*$/, "fanta.html");
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="riga-titolo"><h3>Impostazioni</h3><span class="tenue">${nSquadre} squadr${nSquadre === 1 ? "a" : "e"} iscritt${nSquadre === 1 ? "a" : "e"}</span></div>
+        <p class="nota">Link per gli amici: <code>${esc(linkFanta)}</code></p>
+        <div class="azioni impostazioni">
+          <label class="peso">Budget <input type="number" min="1" max="1000" id="f-budget" value="${imp.budget}"> Baudi</label>
+          <label class="peso">Cantanti per squadra <input type="number" min="1" max="20" id="f-dim" value="${imp.dimensione}"></label>
+          ${imp.squadre_aperte
+            ? `<button class="btn rosso" type="button" id="f-chiudi">Chiudi le squadre</button>`
+            : `<button class="btn oro" type="button" id="f-apri">Riapri le squadre</button>`}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Assegna bonus/malus</h3>
+        <p class="nota">Scegli serata, cantante e regola: i punti arrivano subito nella classifica del Fanta.</p>
+        ${elenco.length && regole.length ? `
+        <form class="form-riga" id="f-evento">
+          ${selettoreSerata("f-serata")}
+          <select name="cantante" required>${elenco.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select>
+          <select name="regola" required>${regole.map((g) => `<option value="${g.id}">${segno(g.punti)} · ${esc(g.descrizione)}</option>`).join("")}</select>
+          <button class="btn oro" type="submit">Assegna</button>
+        </form>` : `<p class="vuoto">Servono almeno un cantante e una regola.</p>`}
+        ${eventi.length ? eventi.map((v) => `
+          <div class="riga-cantante evento">
+            <span class="punti-bonus ${v.punti < 0 ? "negativo" : ""}">${segno(v.punti)}</span>
+            <strong>${esc(nomeDi(v.cantante_id))}</strong>
+            <span class="tenue">${esc(v.descrizione)}</span>
+            <button class="btn piccolo ghost pericolo" type="button" data-via-evento="${v.id}">Annulla</button>
+          </div>`).join("") : `<p class="vuoto">Nessun bonus/malus assegnato.</p>`}
+      </div>
+
+      <div class="due-colonne">
+        <div class="card">
+          <h3>Regolamento</h3>
+          <form class="form-riga" id="f-regola">
+            <input type="text" name="descrizione" maxlength="120" placeholder="Es. Cita il Capitano" required>
+            <input type="number" name="punti" step="1" value="10" required style="width:90px">
+            <button class="btn oro" type="submit">Aggiungi</button>
+          </form>
+          <ul class="regole">${regole.map((g) => `<li>
+            <span class="${g.punti < 0 ? "rosso-testo" : "oro"}">${segno(g.punti)}</span> ${esc(g.descrizione)}
+            <button class="btn piccolo ghost pericolo" type="button" data-via-regola="${g.id}">✕</button></li>`).join("")}</ul>
+        </div>
+        <div class="card">
+          <h3>Prezzi dei cantanti</h3>
+          <p class="nota">In Baudi. Si salvano appena cambi il numero.</p>
+          ${cantanti.map((c) => `<label class="riga-prezzo">${esc(c.nome)}
+            <input type="number" min="1" max="100" value="${c.prezzo ?? 15}" data-prezzo="${c.id}"></label>`).join("") || `<p class="vuoto">Nessun cantante.</p>`}
+        </div>
+      </div>`;
+
+    const salvaImp = (v, ok) => sb.from("fanta_impostazioni").update(v).eq("id", 1)
+      .then(({ error }) => { if (error) FB.toast("Errore: " + error.message); else { FB.toast(ok, "ok"); renderFanta(el); } });
+    document.getElementById("f-budget").onchange = (x) => salvaImp({ budget: Number(x.target.value) }, "Budget salvato");
+    document.getElementById("f-dim").onchange = (x) => salvaImp({ dimensione: Number(x.target.value) }, "Dimensione salvata");
+    const chiudi = document.getElementById("f-chiudi");
+    if (chiudi) chiudi.onclick = () => { if (confirm("Chiudere le squadre? Nessuno potrà più cambiarle.")) salvaImp({ squadre_aperte: false }, "Squadre chiuse"); };
+    const apri = document.getElementById("f-apri");
+    if (apri) apri.onclick = () => salvaImp({ squadre_aperte: true }, "Squadre riaperte");
+
+    const fe = document.getElementById("f-evento");
+    if (fe) {
+      document.getElementById("f-serata").onchange = (x) => { serataRisultati = Number(x.target.value); renderFanta(el); };
+      fe.onsubmit = async (x) => {
+        x.preventDefault();
+        const f = new FormData(fe);
+        const { error } = await sb.from("fanta_eventi").insert({
+          serata_id: serataRisultati, cantante_id: Number(f.get("cantante")), regola_id: Number(f.get("regola")),
+        });
+        if (error) return FB.toast("Errore: " + error.message);
+        FB.toast("Assegnato", "ok"); renderFanta(el);
+      };
+    }
+    el.querySelectorAll("[data-via-evento]").forEach((b) => (b.onclick = async () => {
+      const { error } = await sb.from("fanta_eventi").delete().eq("id", Number(b.dataset.viaEvento));
+      if (error) return FB.toast("Errore: " + error.message);
+      renderFanta(el);
+    }));
+    document.getElementById("f-regola").onsubmit = async (x) => {
+      x.preventDefault();
+      const f = new FormData(x.target);
+      const punti = Math.round(Number(f.get("punti")));
+      if (!punti) return FB.toast("I punti non possono essere zero.");
+      const { error } = await sb.from("fanta_regole").insert({ descrizione: String(f.get("descrizione")).trim(), punti });
+      if (error) return FB.toast("Errore: " + error.message);
+      renderFanta(el);
+    };
+    el.querySelectorAll("[data-via-regola]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Eliminare la regola? I bonus già assegnati restano.")) return;
+      const { error } = await sb.from("fanta_regole").delete().eq("id", Number(b.dataset.viaRegola));
+      if (error) return FB.toast("Errore: " + error.message);
+      renderFanta(el);
+    }));
+    el.querySelectorAll("[data-prezzo]").forEach((inp) => (inp.onchange = async () => {
+      const v = Math.round(Number(inp.value));
+      if (!(v >= 1 && v <= 100)) return FB.toast("Il prezzo va da 1 a 100.");
+      const { error } = await sb.from("cantanti").update({ prezzo: v }).eq("id", Number(inp.dataset.prezzo));
+      if (error) return FB.toast("Errore: " + error.message);
+      const c = cantanti.find((k) => k.id === Number(inp.dataset.prezzo)); if (c) c.prezzo = v;
+      FB.toast("Prezzo salvato", "ok");
     }));
   }
 

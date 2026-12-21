@@ -292,3 +292,254 @@ from (values
   (3, 'Finale')
 ) as v(numero, nome)
 where not exists (select 1 from public.serate);
+
+-- =============================================================
+--  FantaFestivalBPL (stile FantaSanremo)
+--  Squadre di N cantanti con budget in "Baudi", un capitano a punti
+--  doppi, leghe tra amici con codice invito, bonus/malus assegnati
+--  dall'admin durante le serate.
+-- =============================================================
+
+alter table public.cantanti add column if not exists prezzo int not null default 15;
+alter table public.cantanti drop constraint if exists cantanti_prezzo_check;
+alter table public.cantanti add constraint cantanti_prezzo_check check (prezzo between 1 and 100);
+
+-- Impostazioni del gioco: una sola riga
+create table if not exists public.fanta_impostazioni (
+  id int primary key default 1 check (id = 1),
+  budget int not null default 100 check (budget between 1 and 1000),
+  dimensione int not null default 5 check (dimensione between 1 and 20),
+  squadre_aperte boolean not null default true
+);
+insert into public.fanta_impostazioni (id) values (1) on conflict do nothing;
+
+create table if not exists public.fanta_squadre (
+  id bigint generated always as identity primary key,
+  user_id uuid not null unique default auth.uid() references auth.users(id) on delete cascade,
+  nome text not null check (length(trim(nome)) between 1 and 40),
+  allenatore text not null default '',
+  capitano_id bigint references public.cantanti(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.fanta_squadra_cantanti (
+  squadra_id bigint not null references public.fanta_squadre(id) on delete cascade,
+  cantante_id bigint not null references public.cantanti(id) on delete cascade,
+  primary key (squadra_id, cantante_id)
+);
+
+create table if not exists public.fanta_leghe (
+  id bigint generated always as identity primary key,
+  nome text not null check (length(trim(nome)) between 1 and 40),
+  codice text not null unique,
+  creatore uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.fanta_lega_membri (
+  lega_id bigint not null references public.fanta_leghe(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  primary key (lega_id, user_id)
+);
+
+-- Catalogo bonus/malus (il "regolamento")
+create table if not exists public.fanta_regole (
+  id bigint generated always as identity primary key,
+  descrizione text not null check (length(trim(descrizione)) between 1 and 120),
+  punti int not null check (punti between -100 and 100 and punti <> 0),
+  created_at timestamptz not null default now()
+);
+
+-- Bonus/malus assegnati a un cantante durante una serata
+create table if not exists public.fanta_eventi (
+  id bigint generated always as identity primary key,
+  serata_id bigint references public.serate(id) on delete cascade,
+  cantante_id bigint not null references public.cantanti(id) on delete cascade,
+  regola_id bigint references public.fanta_regole(id) on delete set null,
+  descrizione text not null,
+  punti int not null,
+  created_at timestamptz not null default now()
+);
+
+-- Un evento copia descrizione e punti dalla regola: se poi la regola cambia,
+-- gli eventi gia' assegnati restano com'erano.
+create or replace function public.fanta_evento_da_regola()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.regola_id is not null then
+    select r.descrizione, r.punti into new.descrizione, new.punti
+    from public.fanta_regole r where r.id = new.regola_id;
+  end if;
+  if new.descrizione is null or new.punti is null or new.punti = 0 then
+    raise exception 'Evento senza regola valida';
+  end if;
+  return new;
+end $$;
+drop trigger if exists fanta_evento_da_regola on public.fanta_eventi;
+create trigger fanta_evento_da_regola before insert on public.fanta_eventi
+  for each row execute function public.fanta_evento_da_regola();
+
+create or replace function public.fanta_is_membro(p_lega bigint)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.fanta_lega_membri m where m.lega_id = p_lega and m.user_id = auth.uid());
+$$;
+
+-- Salva (o sostituisce) la squadra dell'utente, controllando tutte le regole
+create or replace function public.fanta_salva_squadra(
+  p_nome text, p_cantanti bigint[], p_capitano bigint, p_allenatore text default ''
+) returns bigint language plpgsql security definer set search_path = public as $$
+declare
+  v_imp public.fanta_impostazioni;
+  v_n int;
+  v_costo int;
+  v_id bigint;
+begin
+  if auth.uid() is null then raise exception 'Devi accedere con Discord'; end if;
+  select * into v_imp from public.fanta_impostazioni where id = 1;
+  if not v_imp.squadre_aperte then raise exception 'Le squadre sono chiuse'; end if;
+  if p_nome is null or length(trim(p_nome)) = 0 then raise exception 'Dai un nome alla squadra'; end if;
+  select count(distinct x), coalesce(sum(c.prezzo), 0) into v_n, v_costo
+  from (select distinct unnest(p_cantanti) as x) t join public.cantanti c on c.id = t.x;
+  if v_n <> v_imp.dimensione or coalesce(array_length(p_cantanti, 1), 0) <> v_imp.dimensione then
+    raise exception 'La squadra deve avere esattamente % cantanti diversi', v_imp.dimensione;
+  end if;
+  if v_costo > v_imp.budget then
+    raise exception 'Budget superato: % Baudi su %', v_costo, v_imp.budget;
+  end if;
+  if p_capitano is null or not (p_capitano = any(p_cantanti)) then
+    raise exception 'Il capitano deve essere uno dei cantanti della squadra';
+  end if;
+
+  insert into public.fanta_squadre (user_id, nome, allenatore, capitano_id, updated_at)
+  values (auth.uid(), trim(p_nome), left(coalesce(p_allenatore, ''), 60), p_capitano, now())
+  on conflict (user_id) do update
+    set nome = excluded.nome, allenatore = excluded.allenatore,
+        capitano_id = excluded.capitano_id, updated_at = now()
+  returning id into v_id;
+
+  delete from public.fanta_squadra_cantanti where squadra_id = v_id;
+  insert into public.fanta_squadra_cantanti (squadra_id, cantante_id)
+  select v_id, x from (select distinct unnest(p_cantanti) as x) t;
+  return v_id;
+end $$;
+
+create or replace function public.fanta_crea_lega(p_nome text)
+returns text language plpgsql security definer set search_path = public as $$
+declare v_codice text; v_id bigint;
+begin
+  if auth.uid() is null then raise exception 'Devi accedere con Discord'; end if;
+  if p_nome is null or length(trim(p_nome)) = 0 then raise exception 'Dai un nome alla lega'; end if;
+  loop
+    v_codice := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    exit when not exists (select 1 from public.fanta_leghe where codice = v_codice);
+  end loop;
+  insert into public.fanta_leghe (nome, codice) values (trim(p_nome), v_codice) returning id into v_id;
+  insert into public.fanta_lega_membri (lega_id, user_id) values (v_id, auth.uid());
+  return v_codice;
+end $$;
+
+create or replace function public.fanta_unisciti_lega(p_codice text)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare v_id bigint;
+begin
+  if auth.uid() is null then raise exception 'Devi accedere con Discord'; end if;
+  select id into v_id from public.fanta_leghe where codice = upper(trim(p_codice));
+  if v_id is null then raise exception 'Codice lega non valido'; end if;
+  insert into public.fanta_lega_membri (lega_id, user_id) values (v_id, auth.uid()) on conflict do nothing;
+  return v_id;
+end $$;
+
+create or replace function public.fanta_esci_lega(p_lega bigint)
+returns void language sql security definer set search_path = public as $$
+  delete from public.fanta_lega_membri where lega_id = p_lega and user_id = auth.uid();
+$$;
+
+-- Classifica: generale (p_lega null) o di una lega di cui si fa parte.
+-- Punti squadra = somma dei bonus/malus dei suoi cantanti, capitano x2.
+create or replace function public.fanta_classifica(p_lega bigint default null)
+returns table (squadra_id bigint, nome text, allenatore text, capitano_id bigint,
+               cantanti bigint[], punti numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_lega is not null and not (public.fanta_is_membro(p_lega) or public.is_admin()) then
+    raise exception 'Non fai parte di questa lega';
+  end if;
+  return query
+    with pc as (
+      select e.cantante_id as cid, sum(e.punti)::numeric as p from public.fanta_eventi e group by e.cantante_id
+    )
+    select s.id, s.nome, s.allenatore, s.capitano_id,
+           array_agg(sc.cantante_id order by sc.cantante_id),
+           coalesce(sum(coalesce(pc.p, 0) * case when sc.cantante_id = s.capitano_id then 2 else 1 end), 0)
+    from public.fanta_squadre s
+    join public.fanta_squadra_cantanti sc on sc.squadra_id = s.id
+    left join pc on pc.cid = sc.cantante_id
+    where p_lega is null
+       or s.user_id in (select m.user_id from public.fanta_lega_membri m where m.lega_id = p_lega)
+    group by s.id
+    order by 6 desc, s.nome;
+end $$;
+
+-- Permessi
+alter table public.fanta_impostazioni enable row level security;
+alter table public.fanta_squadre enable row level security;
+alter table public.fanta_squadra_cantanti enable row level security;
+alter table public.fanta_leghe enable row level security;
+alter table public.fanta_lega_membri enable row level security;
+alter table public.fanta_regole enable row level security;
+alter table public.fanta_eventi enable row level security;
+
+drop policy if exists "fanta_imp_lettura" on public.fanta_impostazioni;
+drop policy if exists "fanta_imp_admin" on public.fanta_impostazioni;
+create policy "fanta_imp_lettura" on public.fanta_impostazioni for select using (true);
+create policy "fanta_imp_admin" on public.fanta_impostazioni for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- Le squadre sono pubbliche (come al FantaSanremo); si modificano solo con fanta_salva_squadra
+drop policy if exists "fanta_squadre_lettura" on public.fanta_squadre;
+drop policy if exists "fanta_squadre_admin" on public.fanta_squadre;
+create policy "fanta_squadre_lettura" on public.fanta_squadre for select using (true);
+create policy "fanta_squadre_admin" on public.fanta_squadre for delete to authenticated using (public.is_admin());
+
+drop policy if exists "fanta_sc_lettura" on public.fanta_squadra_cantanti;
+create policy "fanta_sc_lettura" on public.fanta_squadra_cantanti for select using (true);
+
+-- Leghe e codici visibili solo ai membri (e agli admin)
+drop policy if exists "fanta_leghe_membri" on public.fanta_leghe;
+drop policy if exists "fanta_leghe_admin" on public.fanta_leghe;
+create policy "fanta_leghe_membri" on public.fanta_leghe for select to authenticated
+  using (public.fanta_is_membro(id) or public.is_admin());
+create policy "fanta_leghe_admin" on public.fanta_leghe for delete to authenticated
+  using (creatore = auth.uid() or public.is_admin());
+
+drop policy if exists "fanta_membri_lettura" on public.fanta_lega_membri;
+create policy "fanta_membri_lettura" on public.fanta_lega_membri for select to authenticated
+  using (public.fanta_is_membro(lega_id) or public.is_admin());
+
+drop policy if exists "fanta_regole_lettura" on public.fanta_regole;
+drop policy if exists "fanta_regole_admin" on public.fanta_regole;
+create policy "fanta_regole_lettura" on public.fanta_regole for select using (true);
+create policy "fanta_regole_admin" on public.fanta_regole for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "fanta_eventi_lettura" on public.fanta_eventi;
+drop policy if exists "fanta_eventi_admin" on public.fanta_eventi;
+create policy "fanta_eventi_lettura" on public.fanta_eventi for select using (true);
+create policy "fanta_eventi_admin" on public.fanta_eventi for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- Regolamento iniziale ispirato al FantaSanremo (modificabile dal pannello)
+insert into public.fanta_regole (descrizione, punti)
+select v.d, v.p from (values
+  ('Vince la serata', 50),
+  ('Sul podio della serata', 25),
+  ('Saluta il server o i giudici dal palco', 10),
+  ('Nomina Lossy', 10),
+  ('Abbraccia un ospite speciale', 10),
+  ('Outfit a tema', 10),
+  ('Fa ballare il pubblico', 15),
+  ('Stona in modo evidente', -10),
+  ('Dimentica il testo', -15),
+  ('Arriva in ritardo sul palco', -5)
+) as v(d, p)
+where not exists (select 1 from public.fanta_regole);

@@ -448,3 +448,46 @@ input:focus, select:focus { outline: 2px solid var(--oro); outline-offset: 1px; 
 .mini-link:hover { color: var(--oro); }
 .mini-classifica.chiusa .mini-lista, .mini-classifica.chiusa .mini-link { display: none; }
 @media (max-width: 640px) { .mini-classifica { width: 190px; left: 0.6rem; bottom: 0.6rem; } }
+
+/* ---------- FantaFestivalBPL ---------- */
+.link-testa { display: flex; gap: 0.8rem; margin-left: auto; margin-right: 1rem; }
+.link-testa a { color: var(--oro-2); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+.link-testa a:hover { text-decoration: underline; }
+.avviso { border-color: var(--rosa); color: var(--testo); padding: 0.8rem 1.1rem; }
+.avviso.ok { border-color: var(--oro); }
+.budget .traccia { display: block; height: 12px; margin: 0.6rem 0 0.3rem; }
+.nome-squadra { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; color: var(--tenue); font-size: 0.85rem; flex: 1 1 260px; }
+.contatori { display: flex; gap: 1.2rem; font-size: 0.95rem; }
+.rosso-testo { color: #ff8a8d; }
+.cantante.fanta { padding: 0; cursor: default; overflow: hidden; }
+.cantante.fanta .scegli {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+  padding: 1.1rem 0.8rem 0.8rem; background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer;
+}
+.cantante.fanta .scegli:disabled { cursor: default; }
+.cantante.fanta.spento { opacity: 0.4; }
+.prezzo { font-weight: 800; color: var(--oro); font-size: 0.9rem; }
+.capitano {
+  width: 100%; padding: 0.5rem; border: 0; border-top: 1px solid var(--bordo);
+  background: rgba(245, 196, 81, 0.08); color: var(--oro-2); font: 700 0.85rem "Inter", sans-serif; cursor: pointer;
+}
+.capitano.si { background: var(--oro); color: #2a1d00; }
+.centro-azioni { justify-content: center; margin-top: 1.4rem; flex-direction: column; }
+.riga-fanta { border-bottom: 1px solid rgba(245, 196, 81, 0.12); }
+.riga-fanta summary { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 0.8rem; align-items: center; padding: 0.7rem 0.3rem; cursor: pointer; list-style: none; }
+.riga-fanta summary::-webkit-details-marker { display: none; }
+.riga-fanta .pos { font-family: "Playfair Display", serif; font-weight: 900; font-size: 1.3rem; color: var(--oro); text-align: center; }
+.riga-fanta.mia { background: rgba(245, 196, 81, 0.07); border-radius: 10px; }
+.punti-fanta { font-weight: 900; font-variant-numeric: tabular-nums; }
+.formazione { margin: 0 0 0.8rem 3rem; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.3rem 1rem; }
+.formazione li { display: flex; justify-content: space-between; color: var(--testo); }
+.due-colonne { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.codice-lega { font-size: 1.1rem; font-weight: 800; color: var(--oro-2); letter-spacing: 2px; }
+.regole { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.45rem; }
+.regole li > span:first-child { display: inline-block; min-width: 3rem; font-weight: 900; }
+
+.riga-prezzo { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.25rem 0; }
+.riga-prezzo input { width: 80px; }
+.riga-cantante.evento { border-top: 1px solid rgba(245,196,81,0.1); border-radius: 0; padding: 0.5rem 0; margin: 0; }
+.regole .btn { margin-left: auto; }
+.regole li { display: flex; align-items: center; gap: 0.5rem; }

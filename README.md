@@ -140,3 +140,13 @@ In basso a sinistra di ogni pagina (tranne la classifica live) c'è un riquadro 
 - Gli **admin** lo vedono sempre.
 - Il **pubblico** e i **giudici** lo vedono solo se nel pannello admin hai attivato **Risultati pubblici** su quella serata. Spegnendolo, il riquadro sparisce per tutti entro pochi secondi.
 - Si chiude e si riapre cliccando sul titolo; il browser ricorda la scelta.
+
+## FantaFestivalBPL
+
+Pagina per gli amici: `fanta.html` (link "FantaFestivalBPL" in alto nella pagina del televoto).
+
+- **Squadra:** ognuno sceglie 5 cantanti con 100 Baudi (ogni cantante ha un prezzo) e un capitano, che prende punti doppi, anche i malus.
+- **Leghe:** chiunque crea una lega e riceve un codice di 6 caratteri da girare agli amici. Ogni lega ha la sua classifica; c'è anche quella generale.
+- **Punti:** vengono dai bonus/malus che l'admin assegna durante le serate, scelti dal regolamento.
+
+Nel pannello admin, scheda **Fanta**: budget e numero di cantanti, prezzi dei cantanti, regolamento (bonus/malus), assegnazione in diretta e pulsante **Chiudi le squadre** da premere prima della Serata 1.
