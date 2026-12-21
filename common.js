@@ -139,8 +139,12 @@
     { id: "admin", nome: "Admin", url: "admin.html" },
   ];
 
+  let barraMontata = false;
   async function barraAdmin(attiva) {
+    if (barraMontata) return;
     if (!(await isAdmin())) return;
+    if (barraMontata || document.querySelector(".barra-anteprima")) return;
+    barraMontata = true;
     const b = document.createElement("div");
     b.className = "barra-anteprima";
     const v = await anteprima();
@@ -150,6 +154,11 @@
         ${x.id === "live" ? 'target="_blank" rel="noopener"' : ""}>${x.nome}</a>`).join("")}`;
     document.body.prepend(b);
   }
+
+  // Monta la barra su ogni pagina, anche se lo script della pagina non la chiama
+  const pagina = (location.pathname.split("/").pop() || "index.html").replace(".html", "");
+  const attivaDefault = vista || ({ index: "", giudici: "", live: "live", admin: "admin" }[pagina] ?? "");
+  if (sb) document.addEventListener("DOMContentLoaded", () => barraAdmin(attivaDefault));
 
   window.FB = {
     cfg, configurato, sb, esc, fotoHtml, nomeUtente, avatar, utente,
