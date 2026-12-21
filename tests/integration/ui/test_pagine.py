@@ -338,3 +338,35 @@ def test_nessun_errore_javascript(apri, pagina):
                        extra={"giudici": [{"user_id": "a-1", "nome": "Mareeo"}]}), "classifica": CLASSIFICA})
     pg.wait_for_timeout(500)
     assert pg.errori == []
+
+
+# ======================= Mini-classifica =======================
+
+def test_mini_classifica_visibile_quando_la_classifica_e_leggibile(apri):
+    pg = apri("index.html", {"db": db(televoto=True), "classifica": CLASSIFICA})
+    pg.wait_for_selector(".mini-classifica:not([hidden])")
+    righe = pg.locator(".mini-lista li").all_inner_texts()
+    assert righe[0].startswith("Bruno") and "73.0" in righe[0]
+    assert pg.locator(".mini-link").get_attribute("href") == "live.html?serata=1"
+
+
+def test_mini_classifica_nascosta_se_i_risultati_non_sono_pubblici(apri):
+    pg = apri("index.html", {"db": db(televoto=True), "rpcErrori": {"classifica": {"message": "Risultati non disponibili"}}})
+    pg.wait_for_timeout(800)
+    assert pg.locator(".mini-classifica").is_hidden()
+
+
+def test_mini_classifica_si_chiude_e_ricorda_la_scelta(apri):
+    pg = apri("giudici.html", {"db": db(), "classifica": CLASSIFICA})
+    pg.wait_for_selector(".mini-classifica:not([hidden])")
+    pg.click(".mini-testa")
+    pg.wait_for_timeout(300)
+    assert pg.locator(".mini-lista").is_hidden()
+    pg.reload(); pg.wait_for_selector(".mini-classifica:not([hidden])")
+    assert pg.locator(".mini-lista").is_hidden()
+
+
+def test_mini_classifica_non_compare_nella_pagina_live(apri):
+    pg = apri("live.html?serata=1", {"db": db(), "classifica": CLASSIFICA})
+    pg.wait_for_selector(".riga-live")
+    assert pg.locator(".mini-classifica").count() == 0

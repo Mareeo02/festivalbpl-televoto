@@ -132,3 +132,11 @@ Niente: il piano gratuito di Supabase e GitHub Pages bastano ampiamente per un e
 
 **Posso cambiare colori e testi?**
 Sì. I colori sono all'inizio di `style.css` (`--oro`, `--rosa`, `--blu`…). I testi sono nei file `.html` e `.js`.
+
+## Mini-classifica
+
+In basso a sinistra di ogni pagina (tranne la classifica live) c'è un riquadro con i primi 5 della serata in corso, aggiornato ogni 5 secondi.
+
+- Gli **admin** lo vedono sempre.
+- Il **pubblico** e i **giudici** lo vedono solo se nel pannello admin hai attivato **Risultati pubblici** su quella serata. Spegnendolo, il riquadro sparisce per tutti entro pochi secondi.
+- Si chiude e si riapre cliccando sul titolo; il browser ricorda la scelta.

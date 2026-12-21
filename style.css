@@ -422,3 +422,29 @@ input:focus, select:focus { outline: 2px solid var(--oro); outline-offset: 1px; 
 .barra-anteprima a:hover { background: rgba(245,196,81,0.12); }
 .barra-anteprima a.attiva { background: var(--oro); color: #2a1d00; }
 .barra-anteprima + .barra { top: 2.6rem; }
+
+/* ---------- Mini-classifica ---------- */
+.mini-classifica {
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 15;
+  width: 230px; font-size: 0.85rem;
+  background: rgba(16, 26, 77, 0.95); backdrop-filter: blur(6px);
+  border: 1px solid var(--oro); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); overflow: hidden;
+}
+.mini-classifica[hidden] { display: none; }
+.mini-testa {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 0.55rem 0.8rem; background: transparent; border: 0; cursor: pointer;
+  color: var(--oro); font: 800 0.85rem "Inter", sans-serif;
+}
+.mini-lista { margin: 0; padding: 0 0.8rem 0.3rem 1.9rem; }
+.mini-lista li { padding: 0.2rem 0; color: var(--tenue); }
+.mini-lista li::marker { color: var(--oro); font-weight: 800; }
+.mini-lista li > span { display: inline-flex; }
+.mini-lista li { display: list-item; }
+.mini-nome { color: var(--testo); font-weight: 700; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.mini-punti { float: right; font-variant-numeric: tabular-nums; color: var(--oro-2); font-weight: 800; }
+.mini-link { display: block; padding: 0.4rem 0.8rem 0.6rem; color: var(--tenue); font-size: 0.78rem; text-decoration: none; }
+.mini-link:hover { color: var(--oro); }
+.mini-classifica.chiusa .mini-lista, .mini-classifica.chiusa .mini-link { display: none; }
+@media (max-width: 640px) { .mini-classifica { width: 190px; left: 0.6rem; bottom: 0.6rem; } }

@@ -155,10 +155,56 @@
     document.body.prepend(b);
   }
 
+  // ---------- Mini-classifica sempre visibile ----------
+  // Compare a tutti se la serata ha "Risultati pubblici", agli admin sempre.
+  // Se la classifica non e' visibile (errore dal database) il riquadro resta nascosto.
+  async function miniClassifica() {
+    if (pagina === "live") return;
+    const box = document.createElement("aside");
+    box.className = "mini-classifica";
+    box.hidden = true;
+    document.body.appendChild(box);
+    let chiusa = false;
+    try { chiusa = localStorage.getItem("mini-classifica-chiusa") === "1"; } catch (e) {}
+
+    async function aggiorna() {
+      try {
+        const s = await sb.from("serate").select("id, numero, nome")
+          .order("televoto_aperto", { ascending: false })
+          .order("giuria_aperta", { ascending: false })
+          .order("numero", { ascending: false }).limit(1);
+        const serata = s.data && s.data[0];
+        if (!serata) { box.hidden = true; return; }
+        const { data, error } = await sb.rpc("classifica", { p_serata: serata.id });
+        if (error || !data || !data.length) { box.hidden = true; return; }
+        box.hidden = false;
+        box.classList.toggle("chiusa", chiusa);
+        box.innerHTML = `
+          <button type="button" class="mini-testa" aria-expanded="${!chiusa}">
+            <span>🏆 Serata ${serata.numero}</span><span class="mini-freccia">${chiusa ? "▴" : "▾"}</span>
+          </button>
+          <ol class="mini-lista">
+            ${data.slice(0, 5).map((r) => `<li><span class="mini-nome">${esc(r.nome)}</span>
+              <span class="mini-punti">${Number(r.punteggio).toFixed(1)}</span></li>`).join("")}
+          </ol>
+          <a class="mini-link" href="live.html?serata=${serata.id}" target="_blank" rel="noopener">Classifica completa ↗</a>`;
+        box.querySelector(".mini-testa").onclick = () => {
+          chiusa = !chiusa;
+          try { localStorage.setItem("mini-classifica-chiusa", chiusa ? "1" : "0"); } catch (e) {}
+          aggiorna();
+        };
+      } catch (e) {
+        box.hidden = true;
+      }
+    }
+    await aggiorna();
+    setInterval(aggiorna, 5000);
+  }
+
   // Monta la barra su ogni pagina, anche se lo script della pagina non la chiama
   const pagina = (location.pathname.split("/").pop() || "index.html").replace(".html", "");
   const attivaDefault = vista || ({ index: "", giudici: "", live: "live", admin: "admin" }[pagina] ?? "");
-  if (sb) document.addEventListener("DOMContentLoaded", () => barraAdmin(attivaDefault));
+  if (sb) document.addEventListener("DOMContentLoaded", () => { barraAdmin(attivaDefault); miniClassifica(); });
 
   window.FB = {
     cfg, configurato, sb, esc, fotoHtml, nomeUtente, avatar, utente,
