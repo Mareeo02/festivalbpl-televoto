@@ -111,8 +111,49 @@
     toastTimer = setTimeout(() => (t.className = ""), 3500);
   }
 
+  // ---------- Anteprima per gli admin ("Vedi come") ----------
+  // ?vista=ospite | partecipante | giudice  -> solo visualizzazione, niente viene salvato
+  const vista = new URLSearchParams(location.search).get("vista") || "";
+
+  async function isAdmin() {
+    if (!sb) return false;
+    const u = await utente();
+    if (!u) return false;
+    const { data } = await sb.rpc("is_admin");
+    return !!data;
+  }
+
+  // Controlla se l'anteprima richiesta e' consentita (solo admin)
+  let anteprimaOk = null;
+  async function anteprima() {
+    if (!vista) return "";
+    if (anteprimaOk === null) anteprimaOk = await isAdmin();
+    return anteprimaOk ? vista : "";
+  }
+
+  const VISTE = [
+    { id: "ospite", nome: "Ospite", url: "index.html?vista=ospite" },
+    { id: "partecipante", nome: "Partecipante", url: "index.html?vista=partecipante" },
+    { id: "giudice", nome: "Giudice", url: "giudici.html?vista=giudice" },
+    { id: "live", nome: "Classifica live", url: "live.html" },
+    { id: "admin", nome: "Admin", url: "admin.html" },
+  ];
+
+  async function barraAdmin(attiva) {
+    if (!(await isAdmin())) return;
+    const b = document.createElement("div");
+    b.className = "barra-anteprima";
+    const v = await anteprima();
+    b.innerHTML = `
+      <span class="etichetta">${v ? "Anteprima: niente viene salvato" : "Vedi come"}</span>
+      ${VISTE.map((x) => `<a href="${x.url}" class="${x.id === attiva ? "attiva" : ""}"
+        ${x.id === "live" ? 'target="_blank" rel="noopener"' : ""}>${x.nome}</a>`).join("")}`;
+    document.body.prepend(b);
+  }
+
   window.FB = {
     cfg, configurato, sb, esc, fotoHtml, nomeUtente, avatar, utente,
     login, logout, chipUtente, bottoneLogin, collegaLogin, avvisoConfig, toast,
+    vista, anteprima, barraAdmin, isAdmin,
   };
 })();

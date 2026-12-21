@@ -405,3 +405,20 @@ input:focus, select:focus { outline: 2px solid var(--oro); outline-offset: 1px; 
   .contenitore-live { padding: 1.2rem; }
   .logo small { display: none; }
 }
+
+/* ---------- Barra "Vedi come" (solo admin) ---------- */
+.barra-anteprima {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  background: #2a1d00; border-bottom: 1px solid var(--oro);
+  font-size: 0.85rem;
+}
+.barra-anteprima .etichetta { color: var(--oro); font-weight: 800; margin-right: 0.4rem; }
+.barra-anteprima a {
+  color: var(--oro-2); text-decoration: none; font-weight: 700;
+  padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid rgba(245,196,81,0.35);
+}
+.barra-anteprima a:hover { background: rgba(245,196,81,0.12); }
+.barra-anteprima a.attiva { background: var(--oro); color: #2a1d00; }
+.barra-anteprima + .barra { top: 2.6rem; }

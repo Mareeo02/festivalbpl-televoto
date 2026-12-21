@@ -6,12 +6,15 @@
 
   const sb = FB.sb;
   const esc = FB.esc;
-  let user = await FB.utente();
+  const anteprima = await FB.anteprima(); // "", "ospite" o "partecipante"
+  let user = anteprima === "ospite" ? null : await FB.utente();
+  FB.barraAdmin(anteprima || "pubblico");
   let stato = { serata: null, cantanti: [], mioVoto: null };
   let firma = "";
   let occupato = false;
 
   sb.auth.onAuthStateChange((_evento, session) => {
+    if (anteprima === "ospite") return;
     const nuovo = (session && session.user) || null;
     if ((nuovo && nuovo.id) !== (user && user.id)) {
       user = nuovo;
@@ -49,7 +52,7 @@
           .eq("user_id", user.id)
           .maybeSingle();
         if (v.error) throw v.error;
-        mioVoto = v.data ? v.data.cantante_id : null;
+        mioVoto = anteprima === "partecipante" ? null : (v.data ? v.data.cantante_id : null);
       }
     }
     return { serata, cantanti, mioVoto };
@@ -155,6 +158,10 @@
   }
 
   async function vota(c) {
+    if (anteprima) {
+      FB.toast(`Anteprima: il voto a ${c.nome} non è stato salvato.`, "ok");
+      return;
+    }
     occupato = true;
     const { error } = await sb
       .from("voti")

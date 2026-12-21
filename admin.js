@@ -38,6 +38,8 @@
     return;
   }
 
+  FB.barraAdmin("admin");
+
   // ---------- Stato ----------
   let serate = [];
   let cantanti = [];

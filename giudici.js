@@ -8,6 +8,8 @@
   const esc = FB.esc;
   const user = await FB.utente();
   FB.chipUtente(boxUtente, user);
+  const anteprima = await FB.anteprima(); // "giudice" se un admin guarda in anteprima
+  FB.barraAdmin(anteprima ? "giudice" : "");
 
   if (!user) {
     app.innerHTML = `
@@ -21,7 +23,9 @@
     return;
   }
 
-  const io = await sb.from("giudici").select("nome").eq("user_id", user.id).maybeSingle();
+  const io = anteprima
+    ? { data: { nome: "Giudice (anteprima)" } }
+    : await sb.from("giudici").select("nome").eq("user_id", user.id).maybeSingle();
   if (io.error || !io.data) {
     app.innerHTML = `
       <div class="card">
@@ -129,6 +133,12 @@
   }
 
   async function vota(cantanteId, punteggio) {
+    if (anteprima) {
+      stato.miei[cantanteId] = punteggio;
+      render();
+      FB.toast("Anteprima: il voto non è stato salvato.", "ok");
+      return;
+    }
     const prima = stato.miei[cantanteId];
     stato.miei[cantanteId] = punteggio;
     render();
