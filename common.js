@@ -163,6 +163,6 @@
   window.FB = {
     cfg, configurato, sb, esc, fotoHtml, nomeUtente, avatar, utente,
     login, logout, chipUtente, bottoneLogin, collegaLogin, avvisoConfig, toast,
-    vista, anteprima, barraAdmin, isAdmin,
+    vista, anteprima, barraAdmin, isAdmin, iniziali, urlSicuro,
   };
 })();
