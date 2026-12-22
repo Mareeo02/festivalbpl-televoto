@@ -295,7 +295,7 @@ where not exists (select 1 from public.serate);
 
 -- =============================================================
 --  FantaFestivalBPL (stile FantaSanremo)
---  Squadre di N cantanti con budget in "Baudi", un capitano a punti
+--  Squadre di N cantanti con budget in calici di birra, un capitano a punti
 --  doppi, leghe tra amici con codice invito, bonus/malus assegnati
 --  dall'admin durante le serate.
 -- =============================================================
@@ -404,7 +404,7 @@ begin
     raise exception 'La squadra deve avere esattamente % cantanti diversi', v_imp.dimensione;
   end if;
   if v_costo > v_imp.budget then
-    raise exception 'Budget superato: % Baudi su %', v_costo, v_imp.budget;
+    raise exception 'Budget superato: % calici di birra su %', v_costo, v_imp.budget;
   end if;
   if p_capitano is null or not (p_capitano = any(p_cantanti)) then
     raise exception 'Il capitano deve essere uno dei cantanti della squadra';

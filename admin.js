@@ -407,7 +407,7 @@
         <div class="riga-titolo"><h3>Impostazioni</h3><span class="tenue">${nSquadre} squadr${nSquadre === 1 ? "a" : "e"} iscritt${nSquadre === 1 ? "a" : "e"}</span></div>
         <p class="nota">Link per gli amici: <code>${esc(linkFanta)}</code></p>
         <div class="azioni impostazioni">
-          <label class="peso">Budget <input type="number" min="1" max="1000" id="f-budget" value="${imp.budget}"> Baudi</label>
+          <label class="peso">Budget <input type="number" min="1" max="1000" id="f-budget" value="${imp.budget}"> calici di birra</label>
           <label class="peso">Cantanti per squadra <input type="number" min="1" max="20" id="f-dim" value="${imp.dimensione}"></label>
           ${imp.squadre_aperte
             ? `<button class="btn rosso" type="button" id="f-chiudi">Chiudi le squadre</button>`
@@ -461,7 +461,7 @@
         </div>
         <div class="card">
           <h3>Prezzi dei cantanti</h3>
-          <p class="nota">In Baudi. Si salvano appena cambi il numero.</p>
+          <p class="nota">In calici di birra. Si salvano appena cambi il numero.</p>
           ${cantanti.map((c) => `<label class="riga-prezzo">${esc(c.nome)}
             <input type="number" min="1" max="100" value="${c.prezzo ?? 15}" data-prezzo="${c.id}"></label>`).join("") || `<p class="vuoto">Nessun cantante.</p>`}
         </div>

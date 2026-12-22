@@ -87,7 +87,7 @@
     app.innerHTML = `
       <section class="testa-serata">
         <h1>FantaFestivalBPL</h1>
-        <p>Scegli ${imp.dimensione} cantanti con ${imp.budget} Baudi, nomina il capitano (punti doppi)
+        <p>Scegli ${imp.dimensione} cantanti con ${imp.budget} calici di birra, nomina il capitano (punti doppi)
         e sfida i tuoi amici nelle leghe.</p>
         ${imp.squadre_aperte ? `<span class="badge live">● Squadre aperte</span>` : `<span class="badge spento">Squadre chiuse</span>`}
       </section>
@@ -135,7 +135,7 @@
           </label>
           <div class="contatori">
             <span><strong>${scelta.size}/${imp.dimensione}</strong> cantanti</span>
-            <span class="${resto < 0 ? "rosso-testo" : ""}"><strong>${resto}</strong> Baudi rimasti</span>
+            <span class="${resto < 0 ? "rosso-testo" : ""}"><strong>${resto}</strong> calici rimasti</span>
           </div>
         </div>
         <span class="traccia"><span class="riempi" style="width:${pct}%"></span></span>
@@ -150,7 +150,7 @@
             <button type="button" class="scegli" data-c="${c.id}" ${bloccato && !dentro ? "disabled" : ""} ${aperte ? "" : "disabled"}>
               ${FB.fotoHtml(c, "foto")}
               <span class="nome">${esc(c.nome)}</span>
-              <span class="prezzo">${c.prezzo} Baudi</span>
+              <span class="prezzo">${c.prezzo} 🍺</span>
             </button>
             ${dentro ? `<button type="button" class="capitano ${capitano === c.id ? "si" : ""}" data-cap="${c.id}" ${aperte ? "" : "disabled"}>
               👑 ${capitano === c.id ? "Capitano" : "Fai capitano"}</button>` : ""}
@@ -313,7 +313,7 @@
       ${!user || ruolo === "si" ? pannelloRuolo() : ""}
       <div class="card">
         <h3>Come funziona</h3>
-        <p>Ogni squadra ha <strong>${imp.dimensione} cantanti</strong> e un budget di <strong>${imp.budget} Baudi</strong>: ogni cantante ha un prezzo.
+        <p>Ogni squadra ha <strong>${imp.dimensione} cantanti</strong> e un budget di <strong>${imp.budget} calici di birra</strong>: ogni cantante ha un prezzo.
         Il <strong>capitano</strong> prende punti doppi, anche i malus. Durante le serate l'admin assegna bonus e malus ai cantanti:
         la tua squadra somma i punti dei suoi cantanti.</p>
       </div>

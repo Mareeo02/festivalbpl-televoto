@@ -145,7 +145,7 @@ In basso a sinistra di ogni pagina (tranne la classifica live) c'è un riquadro 
 
 Pagina per gli amici: `fanta.html` (link "FantaFestivalBPL" in alto nella pagina del televoto).
 
-- **Squadra:** ognuno sceglie 5 cantanti con 100 Baudi (ogni cantante ha un prezzo) e un capitano, che prende punti doppi, anche i malus.
+- **Squadra:** ognuno sceglie 5 cantanti con 100 calici di birra (ogni cantante ha un prezzo) e un capitano, che prende punti doppi, anche i malus.
 - **Leghe:** chiunque crea una lega e riceve un codice di 6 caratteri da girare agli amici. Ogni lega ha la sua classifica; c'è anche quella generale.
 - **Punti:** vengono dai bonus/malus che l'admin assegna durante le serate, scelti dal regolamento.
 

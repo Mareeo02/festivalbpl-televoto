@@ -44,8 +44,8 @@ def test_senza_login_chiede_di_accedere_ma_mostra_il_regolamento(apri):
 def test_crea_la_squadra_con_budget_e_capitano(apri):
     pg = apri("fanta.html", {"user": UTENTE, "db": db()})
     assert pg.is_disabled("#salva")
-    scegli(pg, 1, 2, 3, 4, 5)                       # 100 Baudi esatti
-    assert "0 Baudi rimasti" in leggi(pg)
+    scegli(pg, 1, 2, 3, 4, 5)                       # 100 calici esatti
+    assert "0 calici rimasti" in leggi(pg)
     assert pg.is_disabled("#salva")                  # manca nome e capitano
     pg.click("[data-cap='2']")
     pg.fill("#nome-squadra", "I Cucchiai")
@@ -60,7 +60,7 @@ def test_crea_la_squadra_con_budget_e_capitano(apri):
 def test_cantanti_troppo_cari_non_si_possono_scegliere(apri):
     pg = apri("fanta.html", {"user": UTENTE, "db": db()})
     scegli(pg, 6, 1, 2)                              # 95 spesi, 5 rimasti
-    assert "5 Baudi rimasti" in leggi(pg)
+    assert "5 calici rimasti" in leggi(pg)
     for i in (3, 4, 5):
         assert pg.is_disabled(f".scegli[data-c='{i}']")
 

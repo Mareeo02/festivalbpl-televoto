@@ -16,7 +16,7 @@ update public.cantanti set prezzo = 25 where id = 102;
 update public.cantanti set prezzo = 20 where id = 103;
 update public.cantanti set prezzo = 15 where id = 104;
 
-select t.ok((select budget = 100 and dimensione = 5 and squadre_aperte from public.fanta_impostazioni), 'fanta: impostazioni iniziali 100 Baudi, 5 cantanti, squadre aperte');
+select t.ok((select budget = 100 and dimensione = 5 and squadre_aperte from public.fanta_impostazioni), 'fanta: impostazioni iniziali 100 calici di birra, 5 cantanti, squadre aperte');
 select t.ok((select count(*) from public.fanta_regole) = 10, 'fanta: regolamento iniziale di 10 bonus/malus, non duplicato rilanciando lo schema');
 select t.ok((select prezzo from public.cantanti where id = 103) = 20, 'fanta: ogni cantante ha un prezzo');
 
@@ -34,7 +34,7 @@ select t.fallisce($$select public.fanta_salva_squadra('X', array[101,102,103,104
 select t.fallisce($$select public.fanta_salva_squadra('X', array[101,102,103,104,201]::bigint[], 203)$$, 'fanta squadra: capitano fuori squadra rifiutato', 'P0001');
 select t.fallisce($$select public.fanta_salva_squadra('X', array[101,102,103,104,999]::bigint[], 101)$$, 'fanta squadra: cantante inesistente rifiutato', 'P0001');
 select t.fallisce($$select public.fanta_salva_squadra('  ', array[101,102,103,104,201]::bigint[], 101)$$, 'fanta squadra: nome vuoto rifiutato', 'P0001');
-select t.riesce($$select public.fanta_salva_squadra('I Cucchiai', array[101,102,103,104,201]::bigint[], 101, 'Mario')$$, 'fanta squadra: squadra valida da 100 Baudi esatti salvata');
+select t.riesce($$select public.fanta_salva_squadra('I Cucchiai', array[101,102,103,104,201]::bigint[], 101, 'Mario')$$, 'fanta squadra: squadra valida da 100 calici di birra esatti salvata');
 select t.riesce($$select public.fanta_salva_squadra('I Cucchiai', array[101,102,103,203,201]::bigint[], 102, 'Mario')$$, 'fanta squadra: la squadra si può modificare');
 select t.ok((select array_agg(cantante_id order by cantante_id) from public.fanta_squadra_cantanti) = '{101,102,103,201,203}' and (select capitano_id from public.fanta_squadre) = 102, 'fanta squadra: la modifica sostituisce cantanti e capitano', (select array_agg(cantante_id) from public.fanta_squadra_cantanti)::text);
 select t.riesce($$select public.fanta_salva_squadra('I Cucchiai', array[101,102,103,104,201]::bigint[], 101, 'Mario')$$, 'fanta squadra: ritorno alla prima formazione');
