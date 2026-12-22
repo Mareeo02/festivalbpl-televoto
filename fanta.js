@@ -50,6 +50,7 @@
 
   async function caricaRuolo() {
     if (!user) return;
+    await sb.rpc("fanta_usa_invito"); // se l'admin ha invitato questo nome utente, attiva il ruolo
     const [si, richiesta] = await Promise.all([
       sb.rpc("is_fanta"),
       sb.from("fanta_autori").select("approvato").eq("user_id", user.id).maybeSingle(),

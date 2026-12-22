@@ -385,14 +385,15 @@
   // ---------- FantaFestivalBPL ----------
   async function renderFanta(el) {
     el.innerHTML = `<p class="vuoto">Caricamento...</p>`;
-    const [i, r, e, q, a] = await Promise.all([
+    const [i, r, e, q, a, inv] = await Promise.all([
       sb.from("fanta_impostazioni").select("*").eq("id", 1).maybeSingle(),
       sb.from("fanta_regole").select("*").order("punti", { ascending: false }),
       sb.from("fanta_eventi").select("*").order("created_at", { ascending: false }).limit(50),
       sb.from("fanta_squadre").select("id"),
       sb.from("fanta_autori").select("*").order("approvato").order("nome"),
+      sb.from("fanta_inviti").select("username").order("username"),
     ]);
-    const err = i.error || r.error || e.error || q.error || a.error;
+    const err = i.error || r.error || e.error || q.error || a.error || inv.error;
     if (err) { el.innerHTML = `<p class="vuoto">${esc(err.message)}</p>`; return; }
     const imp = i.data || { budget: 100, dimensione: 5, squadre_aperte: true };
     const regole = r.data, eventi = e.data, nSquadre = q.data.length;
@@ -424,6 +425,15 @@
           ${u.approvato ? "" : `<button class="btn piccolo oro" type="button" data-approva="${esc(u.user_id)}">Approva</button>`}
           <button class="btn piccolo ghost pericolo" type="button" data-togli-ruolo="${esc(u.user_id)}">${u.approvato ? "Togli ruolo" : "Rifiuta"}</button>
         </div>`).join("") || `<p class="vuoto">Nessuna richiesta.</p>`}
+        <h3>Invita chi non è ancora entrato</h3>
+        <p class="nota">Scrivi il <strong>nome utente</strong> Discord (minuscolo, senza spazi, es. mareeo.), non il nome visualizzato né il soprannome nel server.
+        Avrà il ruolo appena apre il Fanta e accede.</p>
+        <form class="form-riga" id="f-invito">
+          <input type="text" name="username" maxlength="33" placeholder="Nome utente Discord" autocapitalize="none" autocomplete="off" required>
+          <button class="btn oro" type="submit">Invita</button>
+        </form>
+        ${inv.data.map((x) => `<div class="riga-cantante evento"><strong>${esc(x.username)}</strong><span class="tenue">Invitato, non ancora entrato</span>
+          <button class="btn piccolo ghost pericolo" type="button" data-via-invito="${esc(x.username)}">Annulla invito</button></div>`).join("")}
       </div>
 
       <div class="card">
@@ -477,6 +487,16 @@
       cambiaRuolo(sb.from("fanta_autori").update({ approvato: true }).eq("user_id", b.dataset.approva), "Ruolo Fanta assegnato")));
     el.querySelectorAll("[data-togli-ruolo]").forEach((b) => (b.onclick = () =>
       cambiaRuolo(sb.from("fanta_autori").delete().eq("user_id", b.dataset.togliRuolo), "Fatto")));
+
+    document.getElementById("f-invito").onsubmit = (x) => {
+      x.preventDefault();
+      const username = String(new FormData(x.target).get("username")).trim().replace(/^@/, "").toLowerCase();
+      if (!/^[a-z0-9._]{2,32}$/.test(username)) return FB.toast("Non è un nome utente Discord: solo lettere, numeri, punti e _.");
+      if (inv.data.some((k) => k.username === username)) return FB.toast("Già invitato.");
+      cambiaRuolo(sb.from("fanta_inviti").insert({ username }), "Invito salvato");
+    };
+    el.querySelectorAll("[data-via-invito]").forEach((b) => (b.onclick = () =>
+      cambiaRuolo(sb.from("fanta_inviti").delete().eq("username", b.dataset.viaInvito), "Invito annullato")));
 
     const salvaImp = (v, ok) => sb.from("fanta_impostazioni").update(v).eq("id", 1)
       .then(({ error }) => { if (error) FB.toast("Errore: " + error.message); else { FB.toast(ok, "ok"); renderFanta(el); } });

@@ -8,3 +8,4 @@ create or replace function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
+create table if not exists auth.identities (user_id uuid references auth.users(id) on delete cascade, provider text, identity_data jsonb);

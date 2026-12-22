@@ -157,3 +157,5 @@ Chi ha il ruolo **Fanta** scrive, modifica ed elimina le regole dei bonus/malus 
 
 1. L'amico apre `fanta.html#regolamento`, accede con Discord e preme **Chiedi il ruolo Fanta**.
 2. Tu premi **Approva** nel pannello admin, scheda **Fanta**. Da lì puoi anche togliere il ruolo.
+
+Per dare il ruolo a chi non è ancora entrato, nello stesso riquadro scrivi il suo **nome utente** Discord e premi **Invita**: diventa attivo appena apre il Fanta e accede.

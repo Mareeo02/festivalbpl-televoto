@@ -582,3 +582,32 @@ create policy "fanta_autori_admin" on public.fanta_autori for all to authenticat
 drop policy if exists "fanta_regole_autori" on public.fanta_regole;
 create policy "fanta_regole_autori" on public.fanta_regole for all to authenticated
   using (public.is_fanta()) with check (public.is_fanta());
+
+-- ---------- Inviti al ruolo Fanta tramite nome utente Discord ----------
+-- L'admin scrive il nome utente; al primo accesso alla pagina Fanta il ruolo
+-- diventa attivo e l'invito viene consumato.
+create table if not exists public.fanta_inviti (
+  username text primary key check (username ~ '^[a-z0-9._]{2,32}$'),
+  created_at timestamptz not null default now()
+);
+alter table public.fanta_inviti enable row level security;
+drop policy if exists "fanta_inviti_admin" on public.fanta_inviti;
+create policy "fanta_inviti_admin" on public.fanta_inviti for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- Il nome si legge da auth.identities (scritto da Discord), non da
+-- raw_user_meta_data, che l'utente potrebbe modificarsi da solo.
+create or replace function public.fanta_usa_invito()
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_username text; v_nome text;
+begin
+  select lower(i.identity_data ->> 'full_name'),
+         left(coalesce(i.identity_data #>> '{custom_claims,global_name}', i.identity_data ->> 'full_name'), 60)
+    into v_username, v_nome
+  from auth.identities i where i.user_id = auth.uid() and i.provider = 'discord' limit 1;
+  delete from public.fanta_inviti where username = v_username;
+  if not found then return false; end if;
+  insert into public.fanta_autori (user_id, nome, approvato) values (auth.uid(), v_nome, true)
+  on conflict (user_id) do update set approvato = true;
+  return true;
+end $$;

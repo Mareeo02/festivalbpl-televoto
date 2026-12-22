@@ -32,3 +32,31 @@ delete from public.fanta_autori where user_id = :U1;
 reset role; select t.come('authenticated', :U1);
 select t.ok(not public.is_fanta(), 'ruolo fanta: l''admin lo toglie');
 reset role;
+
+-- ---------- Inviti per nome utente Discord ----------
+insert into auth.identities values
+  (:U1, 'discord', '{"full_name":"mario.99","name":"mario.99#0","custom_claims":{"global_name":"Mario"}}'),
+  (:U2, 'discord', '{"full_name":"luca","name":"luca#0"}');
+select t.come('anon');
+select t.fallisce($$insert into public.fanta_inviti values ('luca')$$, 'inviti fanta: un ospite non invita', '42501');
+select t.ok(not public.fanta_usa_invito(), 'inviti fanta: un ospite non riscatta niente');
+reset role; select t.come('authenticated', :A);
+select t.riesce($$insert into public.fanta_inviti values ('mario.99')$$, 'inviti fanta: l''admin invita un nome utente');
+select t.fallisce($$insert into public.fanta_inviti values ('Cannetta 🥂')$$, 'inviti fanta: un nome visualizzato non è valido', '23514');
+reset role; update auth.users set raw_user_meta_data = '{"full_name":"mario.99"}' where id = :U2;
+select t.come('authenticated', :U2);
+select t.fallisce($$insert into public.fanta_inviti values ('luca')$$, 'inviti fanta: un utente non si invita da solo', '42501');
+select t.ok((select count(*) from public.fanta_inviti) = 0, 'inviti fanta: un utente non vede gli inviti');
+select public.fanta_usa_invito();
+select t.ok(not public.is_fanta(), 'inviti fanta: cambiarsi il nome nel profilo non ruba l''invito');
+reset role; select t.come('authenticated', :U1);
+select public.fanta_chiedi_ruolo();
+select t.ok(public.fanta_usa_invito(), 'inviti fanta: l''invitato riscatta l''invito');
+select t.ok(public.is_fanta(), 'inviti fanta: e ha subito il ruolo, anche con richiesta in attesa');
+reset role;
+select t.ok((select count(*) from public.fanta_inviti) = 0, 'inviti fanta: l''invito usato sparisce');
+delete from public.fanta_autori where user_id = :U1;
+select t.come('authenticated', :U1);
+select public.fanta_usa_invito();
+select t.ok(not public.is_fanta(), 'inviti fanta: tolto il ruolo, non torna da solo');
+reset role;

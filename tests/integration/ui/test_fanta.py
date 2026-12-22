@@ -299,3 +299,24 @@ def test_con_il_ruolo_il_pulsante_sparisce(apri):
     assert pg.locator("#chiedi-ruolo").count() == 0
     pg.click("[data-scheda='regolamento']")
     assert pg.locator("#nuova-regola").count() == 1
+
+
+def test_admin_invita_per_nome_utente_discord(apri):
+    pg = apri_admin(apri)
+    pg.fill("#f-invito [name=username]", "Cannetta 🥂")
+    pg.click("#f-invito button")
+    pg.wait_for_selector("#toast.mostra")
+    assert scritture(pg, "fanta_inviti") == []
+    pg.fill("#f-invito [name=username]", " @Mario.99 ")
+    pg.click("#f-invito button")
+    pg.wait_for_selector("[data-via-invito='mario.99']")
+    assert scritture(pg, "fanta_inviti")[0]["valori"] == {"username": "mario.99"}
+    pg.click("[data-via-invito='mario.99']")
+    pg.wait_for_timeout(300)
+    assert scritture(pg, "fanta_inviti")[1]["filtri"] == {"username": "mario.99"}
+
+
+def test_la_pagina_fanta_riscatta_l_invito_all_ingresso(apri):
+    pg = apri("fanta.html", {"user": UTENTE, "db": db()})
+    assert len(rpc(pg, "fanta_usa_invito")) == 1
+    assert rpc(apri("fanta.html", {"db": db()}), "fanta_usa_invito") == []
