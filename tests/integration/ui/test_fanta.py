@@ -281,3 +281,21 @@ def test_admin_approva_e_toglie_il_ruolo(apri):
     s = scritture(pg, "fanta_autori")
     assert s[0]["valori"] == {"approvato": True} and s[0]["filtri"] == {"user_id": "u-1"}
     assert s[1]["tipo"] == "delete" and s[1]["filtri"] == {"user_id": "u-2"}
+
+
+def test_il_pulsante_del_ruolo_compare_una_volta_in_ogni_scheda(apri):
+    for h in ("", "#classifica", "#leghe", "#regolamento"):
+        pg = apri("fanta.html" + h, {"user": UTENTE, "db": db(), "rpcRisposte": {"fanta_classifica": []}})
+        assert pg.locator("#chiedi-ruolo").count() == 1, h
+    pg = apri("fanta.html", {"user": UTENTE, "db": db()})
+    pg.click("#chiedi-ruolo")
+    pg.wait_for_selector("text=Richiesta inviata")
+    pg.evaluate("location.hash = 'regolamento'")
+    pg.wait_for_selector("text=Come funziona")
+
+
+def test_con_il_ruolo_il_pulsante_sparisce(apri):
+    pg = apri("fanta.html", {"user": UTENTE, "db": db(), "rpcRisposte": {"is_fanta": True}})
+    assert pg.locator("#chiedi-ruolo").count() == 0
+    pg.click("[data-scheda='regolamento']")
+    assert pg.locator("#nuova-regola").count() == 1

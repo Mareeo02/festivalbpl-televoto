@@ -29,6 +29,7 @@
   let bozzaToccata = false;
   let legaScelta = "";
   let timer = null;
+  let timerRuolo = null;
   let ruolo = "nessuno";   // ruolo Fanta: "nessuno" | "attesa" | "si"
 
   // ---------- Dati ----------
@@ -82,6 +83,7 @@
   // ---------- Render ----------
   function render() {
     clearInterval(timer);
+    clearInterval(timerRuolo);
     app.innerHTML = `
       <section class="testa-serata">
         <h1>FantaFestivalBPL</h1>
@@ -91,6 +93,7 @@
       </section>
       <nav class="schede">${SCHEDE.map(([id, nome]) =>
         `<button type="button" data-scheda="${id}" class="${id === scheda ? "attiva" : ""}">${nome}</button>`).join("")}</nav>
+      ${user && ruolo !== "si" ? pannelloRuolo() : ""}
       <div id="corpo"></div>`;
     app.querySelectorAll("[data-scheda]").forEach((b) => (b.onclick = () => {
       scheda = b.dataset.scheda;
@@ -102,6 +105,7 @@
     else if (scheda === "classifica") renderClassifica(corpo);
     else if (scheda === "leghe") renderLeghe(corpo);
     else renderRegolamento(corpo);
+    collegaRuolo(app);
   }
 
   function serveLogin(el, cosa) {
@@ -306,7 +310,7 @@
     const malus = regole.filter((r) => r.punti < 0);
     const lista = (rr) => rr.map((r) => `<li><span class="${r.punti < 0 ? "rosso-testo" : "oro"}">${segno(r.punti)}</span> ${esc(r.descrizione)}</li>`).join("");
     el.innerHTML = `
-      ${pannelloRuolo()}
+      ${!user || ruolo === "si" ? pannelloRuolo() : ""}
       <div class="card">
         <h3>Come funziona</h3>
         <p>Ogni squadra ha <strong>${imp.dimensione} cantanti</strong> e un budget di <strong>${imp.budget} Baudi</strong>: ogni cantante ha un prezzo.
@@ -322,7 +326,6 @@
         <ul class="regole">${eventi.slice(0, 30).map((e) => `<li><span class="${e.punti < 0 ? "rosso-testo" : "oro"}">${segno(e.punti)}</span>
           <strong>${esc(cantante(e.cantante_id).nome)}</strong> · ${esc(e.descrizione)}</li>`).join("") || "<li class='tenue'>Ancora nessuno.</li>"}</ul>
       </div>`;
-    collegaRuolo(el);
   }
 
   // ---------- Ruolo Fanta: scrivere il regolamento ----------
@@ -340,7 +343,7 @@
     if (ruolo === "nessuno") return `<div class="card"><h3>Vuoi scrivere bonus e malus?</h3>
       <p>Serve il ruolo Fanta: chiedilo qui, l'admin lo approva.</p>
       <button class="btn oro" type="button" id="chiedi-ruolo">Chiedi il ruolo Fanta</button></div>`;
-    if (ruolo === "attesa") return `<div class="card avviso">Richiesta inviata: appena l'admin la approva potrai scrivere bonus e malus da qui.</div>`;
+    if (ruolo === "attesa") return `<div class="card avviso">Richiesta inviata: appena l'admin la approva potrai scrivere bonus e malus nella scheda Regolamento.</div>`;
     return `<div class="card">
       <h3>Scrivi bonus e malus</h3>
       <form class="riga-regola" id="nuova-regola">${campiRegola()}<button class="btn oro piccolo" type="submit">Aggiungi</button></form>
@@ -380,9 +383,9 @@
       ruolo = "attesa";
       render();
     };
-    if (ruolo === "attesa") timer = setInterval(async () => {
+    if (ruolo === "attesa") timerRuolo = setInterval(async () => {
       await caricaRuolo();
-      if (ruolo !== "attesa" && scheda === "regolamento") render();
+      if (ruolo !== "attesa") render();
     }, 10000);
     const nuova = document.getElementById("nuova-regola");
     if (nuova) nuova.onsubmit = (e) => {
@@ -399,6 +402,12 @@
         salvaRegola(sb.from("fanta_regole").delete().eq("id", Number(b.dataset.via)), "Eliminato");
     }));
   }
+
+  // Link con #regolamento aperto quando la pagina e' gia' aperta
+  window.addEventListener("hashchange", () => {
+    const id = location.hash.slice(1);
+    if (id !== scheda && SCHEDE.some(([x]) => x === id)) { scheda = id; render(); }
+  });
 
   try {
     await caricaBase();
