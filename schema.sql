@@ -543,3 +543,42 @@ select v.d, v.p from (values
   ('Arriva in ritardo sul palco', -5)
 ) as v(d, p)
 where not exists (select 1 from public.fanta_regole);
+
+-- ---------- Ruolo Fanta: chi puo' scrivere il regolamento bonus/malus ----------
+-- L'utente lo chiede dalla pagina Fanta, l'admin lo approva dal pannello.
+create table if not exists public.fanta_autori (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  nome text not null,
+  approvato boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_fanta()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.is_admin()
+      or exists (select 1 from public.fanta_autori a where a.user_id = auth.uid() and a.approvato);
+$$;
+
+create or replace function public.fanta_chiedi_ruolo()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Devi accedere con Discord'; end if;
+  insert into public.fanta_autori (user_id, nome)
+  select u.id, left(coalesce(u.raw_user_meta_data #>> '{custom_claims,global_name}',
+                             u.raw_user_meta_data ->> 'full_name',
+                             u.raw_user_meta_data ->> 'name', 'Utente'), 60)
+  from auth.users u where u.id = auth.uid()
+  on conflict (user_id) do nothing;
+end $$;
+
+alter table public.fanta_autori enable row level security;
+drop policy if exists "fanta_autori_lettura" on public.fanta_autori;
+drop policy if exists "fanta_autori_admin" on public.fanta_autori;
+create policy "fanta_autori_lettura" on public.fanta_autori for select to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+create policy "fanta_autori_admin" on public.fanta_autori for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "fanta_regole_autori" on public.fanta_regole;
+create policy "fanta_regole_autori" on public.fanta_regole for all to authenticated
+  using (public.is_fanta()) with check (public.is_fanta());

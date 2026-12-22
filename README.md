@@ -150,3 +150,10 @@ Pagina per gli amici: `fanta.html` (link "FantaFestivalBPL" in alto nella pagina
 - **Punti:** vengono dai bonus/malus che l'admin assegna durante le serate, scelti dal regolamento.
 
 Nel pannello admin, scheda **Fanta**: budget e numero di cantanti, prezzi dei cantanti, regolamento (bonus/malus), assegnazione in diretta e pulsante **Chiudi le squadre** da premere prima della Serata 1.
+
+### Ruolo Fanta
+
+Chi ha il ruolo **Fanta** scrive, modifica ed elimina le regole dei bonus/malus da `fanta.html#regolamento`. Non assegna punti ai cantanti e non accede al pannello admin.
+
+1. L'amico apre `fanta.html#regolamento`, accede con Discord e preme **Chiedi il ruolo Fanta**.
+2. Tu premi **Approva** nel pannello admin, scheda **Fanta**. Da lì puoi anche togliere il ruolo.

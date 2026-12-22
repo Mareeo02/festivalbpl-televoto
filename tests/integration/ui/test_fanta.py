@@ -232,3 +232,52 @@ def test_admin_sceglie_se_aggiornare_i_bonus_gia_assegnati(apri):
             assert s[0]["valori"] == {"descrizione": "Nomina Lossy", "punti": 25} and s[0]["filtri"] == {"regola_id": 1}
         else:
             assert s == []
+
+
+# ======================= Ruolo Fanta =======================
+
+def test_utente_chiede_il_ruolo_e_non_puo_ancora_scrivere(apri):
+    pg = apri("fanta.html#regolamento", {"user": UTENTE, "db": db()})
+    assert pg.locator("#nuova-regola").count() == 0
+    pg.click("#chiedi-ruolo")
+    pg.wait_for_selector("text=Richiesta inviata")
+    assert len(rpc(pg, "fanta_chiedi_ruolo")) == 1
+
+
+def test_richiesta_in_attesa_dopo_il_ricaricamento(apri):
+    d = db(extra={"fanta_autori": [{"user_id": "u-1", "nome": "Mario", "approvato": False}]})
+    pg = apri("fanta.html#regolamento", {"user": UTENTE, "db": d})
+    assert "Richiesta inviata" in leggi(pg)
+
+
+def test_ruolo_fanta_scrive_modifica_ed_elimina(apri):
+    pg = apri("fanta.html#regolamento", {"user": UTENTE, "db": db(), "rpcRisposte": {"is_fanta": True}})
+    pg.on("dialog", lambda x: x.accept())
+    pg.select_option("#nuova-regola [name=tipo]", "-1")
+    pg.fill("#nuova-regola [name=punti]", "15")
+    pg.fill("#nuova-regola [name=descrizione]", "Cade dal palco")
+    pg.click("#nuova-regola button")
+    pg.wait_for_timeout(300)
+    pg.fill("[data-regola='1'] [name=punti]", "30")
+    pg.press("[data-regola='1'] [name=punti]", "Tab")
+    pg.wait_for_timeout(300)
+    pg.click("[data-via='2']")
+    pg.wait_for_timeout(300)
+    s = scritture(pg, "fanta_regole")
+    assert [x["tipo"] for x in s] == ["insert", "update", "delete"]
+    assert s[0]["valori"] == {"descrizione": "Cade dal palco", "punti": -15}
+    assert s[1]["valori"] == {"descrizione": "Nomina Lossy", "punti": 30} and s[1]["filtri"] == {"id": 1}
+    assert s[2]["filtri"] == {"id": 2}
+    assert pg.errori == []
+
+
+def test_admin_approva_e_toglie_il_ruolo(apri):
+    d = db(extra={"fanta_autori": [{"user_id": "u-1", "nome": "Mario", "approvato": False}, {"user_id": "u-2", "nome": "Luca", "approvato": True}]})
+    pg = apri_admin(apri, d)
+    pg.click("[data-approva='u-1']")
+    pg.wait_for_timeout(300)
+    pg.click("[data-togli-ruolo='u-2']")
+    pg.wait_for_timeout(300)
+    s = scritture(pg, "fanta_autori")
+    assert s[0]["valori"] == {"approvato": True} and s[0]["filtri"] == {"user_id": "u-1"}
+    assert s[1]["tipo"] == "delete" and s[1]["filtri"] == {"user_id": "u-2"}

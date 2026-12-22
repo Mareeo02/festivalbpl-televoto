@@ -29,6 +29,7 @@
   let bozzaToccata = false;
   let legaScelta = "";
   let timer = null;
+  let ruolo = "nessuno";   // ruolo Fanta: "nessuno" | "attesa" | "si"
 
   // ---------- Dati ----------
   async function caricaBase() {
@@ -44,6 +45,15 @@
     cantanti = c.data;
     regole = r.data;
     eventi = e.data;
+  }
+
+  async function caricaRuolo() {
+    if (!user) return;
+    const [si, richiesta] = await Promise.all([
+      sb.rpc("is_fanta"),
+      sb.from("fanta_autori").select("approvato").eq("user_id", user.id).maybeSingle(),
+    ]);
+    ruolo = si.data ? "si" : richiesta.data ? "attesa" : "nessuno";
   }
 
   async function caricaMia() {
@@ -296,6 +306,7 @@
     const malus = regole.filter((r) => r.punti < 0);
     const lista = (rr) => rr.map((r) => `<li><span class="${r.punti < 0 ? "rosso-testo" : "oro"}">${segno(r.punti)}</span> ${esc(r.descrizione)}</li>`).join("");
     el.innerHTML = `
+      ${pannelloRuolo()}
       <div class="card">
         <h3>Come funziona</h3>
         <p>Ogni squadra ha <strong>${imp.dimensione} cantanti</strong> e un budget di <strong>${imp.budget} Baudi</strong>: ogni cantante ha un prezzo.
@@ -311,11 +322,87 @@
         <ul class="regole">${eventi.slice(0, 30).map((e) => `<li><span class="${e.punti < 0 ? "rosso-testo" : "oro"}">${segno(e.punti)}</span>
           <strong>${esc(cantante(e.cantante_id).nome)}</strong> · ${esc(e.descrizione)}</li>`).join("") || "<li class='tenue'>Ancora nessuno.</li>"}</ul>
       </div>`;
+    collegaRuolo(el);
+  }
+
+  // ---------- Ruolo Fanta: scrivere il regolamento ----------
+  function campiRegola(r) {
+    return `
+      <select name="tipo" aria-label="Tipo"><option value="1">Bonus +</option>
+        <option value="-1" ${r && r.punti < 0 ? "selected" : ""}>Malus −</option></select>
+      <input type="number" name="punti" min="1" max="100" step="1" value="${r ? Math.abs(r.punti) : 10}" aria-label="Punti" required>
+      <input type="text" name="descrizione" maxlength="120" value="${r ? esc(r.descrizione) : ""}" placeholder="Es. Cita il Capitano" aria-label="Descrizione" required>`;
+  }
+
+  function pannelloRuolo() {
+    if (!user) return `<div class="card"><h3>Vuoi scrivere bonus e malus?</h3>
+      <p>Accedi con Discord e chiedi il ruolo Fanta.</p>${FB.bottoneLogin()}</div>`;
+    if (ruolo === "nessuno") return `<div class="card"><h3>Vuoi scrivere bonus e malus?</h3>
+      <p>Serve il ruolo Fanta: chiedilo qui, l'admin lo approva.</p>
+      <button class="btn oro" type="button" id="chiedi-ruolo">Chiedi il ruolo Fanta</button></div>`;
+    if (ruolo === "attesa") return `<div class="card avviso">Richiesta inviata: appena l'admin la approva potrai scrivere bonus e malus da qui.</div>`;
+    return `<div class="card">
+      <h3>Scrivi bonus e malus</h3>
+      <form class="riga-regola" id="nuova-regola">${campiRegola()}<button class="btn oro piccolo" type="submit">Aggiungi</button></form>
+      <p class="nota">Per modificarne uno cambia il campo: si salva da solo.</p>
+      ${regole.map((r) => `<div class="riga-regola" data-regola="${r.id}">${campiRegola(r)}
+        <button class="btn piccolo ghost pericolo" type="button" data-via="${r.id}" aria-label="Elimina">✕</button></div>`).join("")}
+    </div>`;
+  }
+
+  function leggiRegola(box) {
+    const v = (n) => box.querySelector(`[name="${n}"]`).value;
+    const punti = Number(v("punti"));
+    const descrizione = v("descrizione").trim();
+    if (!descrizione) { FB.toast("Scrivi la descrizione."); return null; }
+    if (!Number.isInteger(punti) || punti < 1 || punti > 100) { FB.toast("I punti vanno da 1 a 100."); return null; }
+    return { descrizione, punti: punti * Number(v("tipo")) };
+  }
+
+  async function salvaRegola(query, messaggio) {
+    const { error } = await query;
+    if (error) {
+      FB.toast(error.code === "42501" ? "Non hai più il ruolo Fanta." : "Errore: " + error.message);
+      return;
+    }
+    FB.toast(messaggio, "ok");
+    await caricaBase();
+    render();
+  }
+
+  function collegaRuolo(el) {
+    FB.collegaLogin(el);
+    const chiedi = document.getElementById("chiedi-ruolo");
+    if (chiedi) chiedi.onclick = async () => {
+      chiedi.disabled = true;
+      const { error } = await sb.rpc("fanta_chiedi_ruolo");
+      if (error) { FB.toast(error.message); chiedi.disabled = false; return; }
+      ruolo = "attesa";
+      render();
+    };
+    if (ruolo === "attesa") timer = setInterval(async () => {
+      await caricaRuolo();
+      if (ruolo !== "attesa" && scheda === "regolamento") render();
+    }, 10000);
+    const nuova = document.getElementById("nuova-regola");
+    if (nuova) nuova.onsubmit = (e) => {
+      e.preventDefault();
+      const r = leggiRegola(nuova);
+      if (r) salvaRegola(sb.from("fanta_regole").insert(r), "Aggiunto!");
+    };
+    el.querySelectorAll("[data-regola]").forEach((box) => (box.onchange = () => {
+      const r = leggiRegola(box);
+      if (r) salvaRegola(sb.from("fanta_regole").update(r).eq("id", Number(box.dataset.regola)), "Salvato");
+    }));
+    el.querySelectorAll("[data-via]").forEach((b) => (b.onclick = () => {
+      if (confirm("Eliminare questa voce dal regolamento?"))
+        salvaRegola(sb.from("fanta_regole").delete().eq("id", Number(b.dataset.via)), "Eliminato");
+    }));
   }
 
   try {
     await caricaBase();
-    await caricaMia();
+    await Promise.all([caricaMia(), caricaRuolo()]);
     render();
   } catch (e) {
     console.error(e);

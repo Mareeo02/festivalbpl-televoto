@@ -494,3 +494,7 @@ input:focus, select:focus { outline: 2px solid var(--oro); outline-offset: 1px; 
 
 .regola-edit input[name="punti"] { width: 76px; font-weight: 900; }
 .regola-edit input[name="descrizione"] { flex: 1; min-width: 0; }
+
+.riga-regola { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem 0; }
+.riga-regola input[name="punti"] { width: 76px; }
+.riga-regola input[name="descrizione"] { flex: 1 1 200px; }

@@ -385,13 +385,14 @@
   // ---------- FantaFestivalBPL ----------
   async function renderFanta(el) {
     el.innerHTML = `<p class="vuoto">Caricamento...</p>`;
-    const [i, r, e, q] = await Promise.all([
+    const [i, r, e, q, a] = await Promise.all([
       sb.from("fanta_impostazioni").select("*").eq("id", 1).maybeSingle(),
       sb.from("fanta_regole").select("*").order("punti", { ascending: false }),
       sb.from("fanta_eventi").select("*").order("created_at", { ascending: false }).limit(50),
       sb.from("fanta_squadre").select("id"),
+      sb.from("fanta_autori").select("*").order("approvato").order("nome"),
     ]);
-    const err = i.error || r.error || e.error || q.error;
+    const err = i.error || r.error || e.error || q.error || a.error;
     if (err) { el.innerHTML = `<p class="vuoto">${esc(err.message)}</p>`; return; }
     const imp = i.data || { budget: 100, dimensione: 5, squadre_aperte: true };
     const regole = r.data, eventi = e.data, nSquadre = q.data.length;
@@ -412,6 +413,17 @@
             ? `<button class="btn rosso" type="button" id="f-chiudi">Chiudi le squadre</button>`
             : `<button class="btn oro" type="button" id="f-apri">Riapri le squadre</button>`}
         </div>
+      </div>
+
+      <div class="card">
+        <div class="riga-titolo"><h3>Ruolo Fanta</h3><button class="btn piccolo ghost" type="button" id="f-aggiorna">Aggiorna</button></div>
+        <p class="nota">Chi ha il ruolo scrive, modifica ed elimina le regole dei bonus/malus. Non assegna punti e non tocca il resto.
+        Gli amici lo chiedono da <code>${esc(linkFanta)}#regolamento</code></p>
+        ${a.data.map((u) => `<div class="riga-cantante evento">
+          <strong>${esc(u.nome)}</strong><span class="tenue">${u.approvato ? "Ruolo attivo" : "In attesa"}</span>
+          ${u.approvato ? "" : `<button class="btn piccolo oro" type="button" data-approva="${esc(u.user_id)}">Approva</button>`}
+          <button class="btn piccolo ghost pericolo" type="button" data-togli-ruolo="${esc(u.user_id)}">${u.approvato ? "Togli ruolo" : "Rifiuta"}</button>
+        </div>`).join("") || `<p class="vuoto">Nessuna richiesta.</p>`}
       </div>
 
       <div class="card">
@@ -454,6 +466,17 @@
             <input type="number" min="1" max="100" value="${c.prezzo ?? 15}" data-prezzo="${c.id}"></label>`).join("") || `<p class="vuoto">Nessun cantante.</p>`}
         </div>
       </div>`;
+
+    document.getElementById("f-aggiorna").onclick = () => renderFanta(el);
+    const cambiaRuolo = async (query, ok) => {
+      const { error } = await query;
+      if (error) return FB.toast("Errore: " + error.message);
+      FB.toast(ok, "ok"); renderFanta(el);
+    };
+    el.querySelectorAll("[data-approva]").forEach((b) => (b.onclick = () =>
+      cambiaRuolo(sb.from("fanta_autori").update({ approvato: true }).eq("user_id", b.dataset.approva), "Ruolo Fanta assegnato")));
+    el.querySelectorAll("[data-togli-ruolo]").forEach((b) => (b.onclick = () =>
+      cambiaRuolo(sb.from("fanta_autori").delete().eq("user_id", b.dataset.togliRuolo), "Fatto")));
 
     const salvaImp = (v, ok) => sb.from("fanta_impostazioni").update(v).eq("id", 1)
       .then(({ error }) => { if (error) FB.toast("Errore: " + error.message); else { FB.toast(ok, "ok"); renderFanta(el); } });
